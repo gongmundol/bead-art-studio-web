@@ -1045,7 +1045,59 @@ const workshopAudio = (() => {
 </script>
 <script id="workshop-game" type="module">
 import * as THREE from 'three';
-const beadAnalytics = window.beadAnalytics;
+const demoMode = new URLSearchParams(location.search).get('guide') === 'play';
+const tutorialMemory = new Map();
+const gameStorage = demoMode ? {
+  getItem: key => tutorialMemory.get(key) ?? null,
+  setItem: (key,value) => tutorialMemory.set(key,value)
+} : {getItem: key => window.localStorage.getItem(key), setItem: (key,value) => window.localStorage.setItem(key,value)};
+async function playWorkshopDemo() {
+  const wait = ms => new Promise(resolve => setTimeout(resolve,ms));
+  const until = async test => { while (!test()) await wait(60); };
+  const label = text => document.querySelector('#tourText').textContent = text;
+  const aim = point => {
+    const p = point.clone().project(camera);
+    lastPtr.x = (1+p.x)*innerWidth/2;
+    lastPtr.y = (1-p.y)*innerHeight/2;
+  };
+  label('1 / 6 · 작업판을 누르고 디자인 창에서 업로드를 선택해요.');
+  goView(1); await until(()=>view.t===1); openDesign(); await wait(850); $('dmUpload').click(); await wait(950);
+  const image = document.createElement('canvas'); image.width=image.height=32;
+  const ctx=image.getContext('2d'); ctx.fillStyle='#ee827e';
+  const heart=[1,3,5,6,7,8,9,11,12,13,17];
+  for(const n of heart) ctx.fillRect(13+n%5,14+Math.floor(n/5),1,1);
+  const blob=await new Promise(resolve=>image.toBlob(resolve));
+  await cvLoad(new File([blob],'작은 하트.png',{type:'image/png'}));
+  await until(()=>CV.out);
+  label('2 / 6 · 하트 이미지를 도안으로 변환했어요. 저장하기를 누르고 작업을 시작해요.');
+  CV.crop={cx:16,cy:16,side:32}; cvPix.checked=false; cvLine.checked=false; cvClean.checked=false; cvRun();
+  await wait(1700); $('cvSave').click(); await wait(1000); startBeadWork();
+  label('3 / 6 · 팔레트에서 색을 골라 펜에 담고 도안의 칸마다 비즈를 꽂아요.');
+  const cells=Array.from(design.cells.keys()).filter(i=>design.cells[i]!==255);
+  const point=new THREE.Vector3();
+  for(const idx of cells) {
+    if(penSel!==design.cells[idx]) selectBeadColor(design.cells[idx]);
+    await until(canPlace); aim(pegPos(idx,point)); await wait(180); placeAt(idx);
+  }
+  await wait(600); goNext();
+  label('4 / 6 · 테이프를 집어 하트 위로 길게 끌어 붙여요.');
+  const center=pegPos(15*DN+15,point).clone();
+  const sweep=async (width,steps) => {for(let k=0;k<=steps;k++){aim(point.copy(center)); point.x=center.x+width*(2*k/steps-1); aim(point); await wait(55);}};
+  point.copy(center); point.x-=PEGS.pitch*5; aim(point); pickUpTape(); await until(()=>tapeMode==='held'); beginStrip();
+  await sweep(PEGS.pitch*5,26); endStrip(); putDownTape(); await until(()=>tapeMode==='rest'); goNext();
+  label('5 / 6 · 다리미로 하트 전체를 문질러 비즈를 녹여 붙여요.');
+  aim(center); pickUpIron(); await until(()=>ironMode==='held'); ironPress=true;
+  while(!ironDone) {for(const idx of cells){if(heat[idx]<1){aim(pegPos(idx,point));await wait(150);}}}
+  await until(()=>finale==='tape'||finale==='lifted');
+  label('6 / 6 · 테이프와 비즈판을 떼어 내면 하트가 완성돼요.');
+  if(finale==='tape'){startPeel1(center);fin.drag=false;fin.target=fin.fEnd;}
+  await until(()=>finale==='lifted');
+  piece.grp.getWorldPosition(point);point.x-=PEGS.pitch*2;
+  startPeel2(point);fin.drag=false;fin.target=Math.PI; await until(()=>finale==='final');
+  document.querySelector('#tourNo').textContent='내 작업실 시작하기';
+}
+
+const beadAnalytics = demoMode ? null : window.beadAnalytics;
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -2451,8 +2503,8 @@ const placeSel = document.getElementById('place');
 const facingSel = document.getElementById('facing');
 const placeNote = document.getElementById('placeNote');
 const store = {
-  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } },
+  get(k) { try { return gameStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { gameStorage.setItem(k, v); return true; } catch { return false; } },
 };
 function setPlace(lat, lon, name, note) {
   place.lat = lat; place.lon = lon; place.name = name;
@@ -2618,7 +2670,7 @@ function designById(id) {
   const it = designs.find(d => d.id === id); return it ? { pal: it.pal.slice(), cells: decCells(it.cells), n: it.n || DN } : loadSample();
 }
 function saveDesigns() {                    // 저장 공간이 모자라면 false
-  try { localStorage.setItem(LSTORE, JSON.stringify(designs)); return true; } catch { return false; }
+  try { gameStorage.setItem(LSTORE, JSON.stringify(designs)); return true; } catch { return false; }
 }
 let design = designById(curId);
 
@@ -5593,6 +5645,7 @@ choosePlace(placeSel.value);
 refresh();
 document.getElementById('loading').remove();
 window.dispatchEvent(new Event('workshop-ready'));
+if(demoMode) playWorkshopDemo().catch(()=>{ $('tourText').textContent='시연을 불러오지 못했어요. 작업실로 돌아갈 수 있어요.'; });
 requestAnimationFrame(frame);
 window.__room = { cz: CZ, setZoom: p => setZoomPct(p), renderer, scene, camera, composer, refresh, setMood, goView, view, placeCamera, openDesign, selectBeadColor: i => selectBeadColor(i), startBeadWork: () => startBeadWork(), penState: () => ({ penMode, penSel, t: seq && seq.t, penRod, penHead, refill: !!refill, placed: placed.order.length, magMode, zoom: zoomV.t }), placeAtTip: () => placeAt(pegUnder(tipNow)), undo: () => undoBead(), setMag: m => setMag(m), enterZoom: () => enterZoom(), exitZoom: () => exitZoom(), tick: dt => { updatePen(dt); updatePenShade(); updateBoardBeads(dt); updateMag(dt, performance.now()); updateCloseZoom(dt); updateTape(dt, performance.now()); updateIron(dt, performance.now()); updateFinale(dt, performance.now()); updateExhibit(dt, performance.now()); if (zoomV.t !== zoomV.target) { zoomV.t = zoomV.target > zoomV.t ? Math.min(1, zoomV.t + dt / 1.3) : Math.max(0, zoomV.t - dt / 1.3); placeCamera(); } }, stepPen: dt => { updatePen(dt); updatePenShade(); }, setPtr: (x, y) => { lastPtr.x = x; lastPtr.y = y; }, setHover: v => { boardHover = v; }, setSim: m => { live = false; simMin = m; refresh(); }, tape: { next: () => goNext(), pick: () => pickUpTape(), down: () => beginStrip(), up: () => endStrip(), undo: () => undoTape(), drop: () => putDownTape(), state: () => ({ workStage, tapeMode, strips: strips.length, live: liveStrip && liveStrip.pts.length, contact, heading: rollHeading }), strips: () => strips.map(s => s.pts) }, exhibit: { start: () => startExhibit(), place: () => placeOnWall(), state: () => ({ mode: ex.mode, wall: wallV.t, goal: ex.goal && [ex.goal.x, ex.goal.y], bad: !!ex.bad, pieces: wallPieces.length }) }, finale: { state: () => ({ finale, f: fin.f, fEnd: fin.fEnd, a: fin.a, drag: !!fin.drag, hover: !!fin.hover, sf: fin.sf, sNear: fin.sNear, sH: fin.sH, rel: !!fin.rel }), start: () => startTapeReady(), tapeEdge: () => !!nearTapeEdge(), beadEdge: () => !!nearBeadEdge() }, iron: { pick: () => pickUpIron(), press: () => { if (ironMode === 'held') ironPress = true; }, release: () => ironRelease(), drop: () => putDownIron(), state: () => ({ ironMode, ironPress, ironContact, ironDone, heated: placed.order.filter(i => heat[i] >= 1).length, placed: placed.order.length, steam: steam.list.length, held: document.body.dataset.held || null }) } };
 </script>
@@ -5605,55 +5658,25 @@ window.__room = { cz: CZ, setZoom: p => setZoomPct(p), renderer, scene, camera, 
 #tourBoard{display:grid;grid-template-columns:repeat(5,18px);gap:3px;width:fit-content;margin:12px auto;padding:13px;border-radius:9px;background:#e6ddcc;position:relative}
 #tourBoard i{width:18px;height:18px;border-radius:50%;background:#cec1ae} #tourBoard i.on{background:radial-gradient(circle,#a74c43 0 20%,#ef9589 25% 65%,#cb7368 70%)} #tourBoard[data-stage="4"] i.on,#tourBoard[data-stage="5"] i.on{background:#ef9589;border-radius:4px}
 #tourBoard[data-stage="3"]::after{content:"";position:absolute;inset:12px;background:repeating-linear-gradient(0deg,#fffa 0 2px,#fff5 3px 21px);border-radius:4px}
+#firstTour[data-playing]::backdrop{background:transparent}
+#firstTour[data-playing]{padding:8px 14px} #firstTour[data-playing] h2{font-size:13px} #firstTour[data-playing] p{margin:2px}
 #firstTour [hidden]{display:none}
 </style>
 <h2 id="tourHeading">이 게임이 처음이신가요?</h2><p id="tourText" aria-live="polite">작은 하트를 만드는 튜토리얼을 재생할까요?</p><div id="tourBoard" hidden aria-hidden="true"></div><button id="tourYes">예</button><button id="tourNo">아니오</button>
 </dialog>
 <script>
 (() => {
-  const key = 'bead-art-studio.tutorial.seen';
-  try { if (localStorage.getItem(key)) return; } catch {}
-  const dialog = document.querySelector('#firstTour');
-  const board = dialog.querySelector('#tourBoard');
-  const yes = dialog.querySelector('#tourYes');
-  const no = dialog.querySelector('#tourNo');
-  const steps = [
-    ['이미지 등록', '디자인 창에서 ‘업로드’를 누르고 이미지를 골라요. 여기서는 작은 하트를 사용할게요.'],
-    ['도안 저장', '격자에서 하트 모양을 확인하고 ‘저장하기’를 누른 뒤 목록에서 도안을 선택해요.'],
-    ['비즈 꽂기', '도안 색에 맞는 비즈를 골라 밑그림 위에 차례대로 꽂아요. 다 꽂으면 ‘다음’을 눌러요.'],
-    ['테이프 붙이기', '테이프로 비즈 전체를 덮어요. 다 덮으면 Esc를 눌러 테이프를 내려놓아요.'],
-    ['다림질하기', '다리미를 비즈 위에서 골고루 움직여요. 비즈 사이가 붙으면서 하나의 작품이 돼요.'],
-    ['하트 완성', '완성한 작품은 ‘전시하기’를 눌러 벽에 붙일 수 있어요. 이제 내 도안으로 만들어 보세요.']
-  ];
-  const heart = [1,3,5,6,7,8,9,11,12,13,17];
-  let step = -1, timer, animation;
-  function stop() { clearTimeout(timer); clearInterval(animation); }
-  function remember() { try { localStorage.setItem(key,'1'); } catch {} }
-  function close() { stop(); remember(); dialog.close(); }
-  function advance() {
-    stop();
-    if (++step === steps.length) return close();
-    remember();
-    dialog.dataset.playing = '';
-    dialog.querySelector('h2').textContent = (step+1)+' / '+steps.length+' · '+steps[step][0];
-    dialog.querySelector('p').textContent = steps[step][1];
-    board.hidden = false;
-    board.dataset.stage = step;
-    board.replaceChildren(...Array.from({length:25},()=>document.createElement('i')));
-    const paint = count => heart.slice(0,count).forEach(i=>board.children[i].classList.add('on'));
-    if (step === 2) {
-      let n=0;
-      animation=setInterval(()=>{paint(++n); if(n===heart.length) clearInterval(animation);},180);
-    } else paint(heart.length);
-    yes.textContent = step===5 ? '작업실 시작하기' : '다음';
-    no.textContent = '건너뛰기';
-    no.hidden = step===5;
-    if(step<5) timer=setTimeout(advance,5500);
-  }
-  yes.onclick=advance;
-  no.onclick=close;
-  dialog.oncancel=()=>{stop();remember();};
-  window.addEventListener('workshop-ready', () => dialog.showModal(), {once:true});
+  const dialog=document.querySelector('#firstTour'), yes=document.querySelector('#tourYes'), no=document.querySelector('#tourNo');
+  const url=new URL(location.href), demo=url.searchParams.get('guide')==='play', key='bead-art-studio.live-guide.v1';
+  const remember=()=>{try{localStorage.setItem(key,'1')}catch{}};
+  const leave=()=>{if(demo){url.searchParams.delete('guide');location.replace(url.href)}else{remember();dialog.close()}};
+  no.onclick=leave;dialog.oncancel=e=>{e.preventDefault();leave()};
+  yes.onclick=()=>{remember();url.searchParams.set('guide','play');location.replace(url.href)};
+  if(!demo){try{if(localStorage.getItem(key))return}catch{}}
+  window.addEventListener('workshop-ready',()=>{
+    if(demo){dialog.dataset.playing='';dialog.querySelector('h2').textContent='작업실 자동 시연';yes.hidden=true;no.textContent='건너뛰기'}
+    dialog.showModal();
+  },{once:true});
 })();
 </script>
 </body>
