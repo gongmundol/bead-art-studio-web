@@ -353,6 +353,13 @@ body[data-view="close"][data-bead="on"] .bead-tools, body[data-view="close"][dat
 .bead-preview { left: calc(16px + env(safe-area-inset-left, 0px)); top: calc(16px + env(safe-area-inset-top, 0px));
   width: clamp(120px, 13vw, 176px); padding: 10px; border-radius: 12px; display: grid; gap: 6px; justify-items: center;
   background: var(--chip); border: 1px solid var(--chip-line); box-shadow: 0 6px 16px rgba(60, 36, 18, 0.12); }
+#ironGuide { position:absolute; left:calc(100% + 12px); top:8px; width:min(222px, calc(100vw - 100% - 52px)); box-sizing:border-box;
+  padding:10px 13px; border-radius:12px; background:var(--chip); border:1px solid var(--chip-line); color:var(--fg);
+  font-size:13px; line-height:1.55; word-break:keep-all; pointer-events:none; box-shadow:0 5px 16px #52311518; }
+@media(prefers-reduced-motion:no-preference) {
+  #ironGuide:not([hidden]) { animation:ironIntro .32s ease-out; }
+  @keyframes ironIntro { from { opacity:0; transform:translateX(-8px); } }
+}
 .bead-preview canvas { width: 100%; aspect-ratio: 1; display: block; border-radius: 6px; background: #fbf9f6; image-rendering: pixelated; }
 .bead-preview span { font-size: 12px; font-weight: 600; color: var(--muted); }
 /* 비즈 작업 중에는 '방으로'를 오른쪽 위로 (왼쪽 위는 시안) */
@@ -488,7 +495,8 @@ body[data-finale="final"] #designBtn { display:none; }
 .bb-sw[aria-pressed="true"],.bb-sw:focus-visible { outline:2px solid #617453; outline-offset:-1px; }
 .bt-btn[aria-pressed="true"] { background:#dde5d3; border-color:#748669; box-shadow:0 1px 4px #53614c33; }
 .bead-tools { top:45%; gap:6px; }
-body:not([data-stage="bead"]) #tweezers { display:none; }
+#resetWorkBtn + .design-tip { bottom:auto; top:50%; transform:translateY(-50%); }
+body:not([data-stage="bead"]) .tweezer-tool { display:none; }
 body[data-gallery] #stage canvas { touch-action:none; }
 body[data-tweezers] canvas { cursor:crosshair!important; }
 #galleryControls { position:fixed; bottom:5vh; left:50%; transform:translateX(-50%); z-index:12; text-align:center; background:var(--chip); color:var(--fg); border-radius:15px; padding:10px 16px; box-shadow:0 3px 15px #342a2229; }
@@ -601,7 +609,7 @@ body[data-bead="on"][data-view="close"] #soundToggle { right:calc(108px + env(sa
     <span>방으로</span>
   </button>
   <div class="design-dock">
-    <button id="resetWorkBtn" class="pencil-btn" aria-label="현재 작업 초기화" title="현재 작업 초기화"></button>
+    <button id="resetWorkBtn" class="pencil-btn" aria-label="현재 작업 초기화"></button><span class="design-tip" role="tooltip">현재 작업 초기화</span>
     <button class="pencil-btn" id="designBtn" aria-label="디자인 선택" aria-describedby="designTip">
       <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
         <g transform="rotate(28 14 14)"><path d="M11 3.5h6v15.5h-6z"/><path d="M11 19l3 6 3-6"/><path d="M12.6 22.2h2.8"/></g>
@@ -628,11 +636,12 @@ body[data-bead="on"][data-view="close"] #soundToggle { right:calc(108px + env(sa
 </div>
 
 <div class="bead-preview" id="beadPreview" aria-label="놓은 비즈 시안">
+  <div id="ironGuide" role="status" hidden>도트 사이의 틈이 모두 메워질 때까지 전체를 골고루 다려 주세요.</div>
   <canvas id="bpCanvas" width="192" height="192"></canvas>
   <span>시안</span>
 </div>
 <div class="bead-tools" id="beadTools">
-  <button class="bt-btn" id="tweezers" aria-pressed="false" aria-label="집게로 비즈 빼기" title="집게로 비즈 빼기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m5 20 8-15q2-3 4-1t0 4L8 20m1-9 5 3"/></svg></button>
+  <div class="bt tweezer-tool"><button class="bt-btn" id="tweezers" aria-pressed="false" aria-label="집게로 비즈 빼기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m5 20 8-15q2-3 4-1t0 4L8 20m1-9 5 3"/></svg></button><span class="bt-tip" role="tooltip">집게로 비즈 빼기</span></div>
   <div class="bt">
     <button class="bt-btn" id="btArea" aria-pressed="false" aria-label="영역 확대: 고른 3×3 칸을 가까이 보기">
       <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="13" height="13" rx="1.5"/><path d="M9 21.5h11a1.5 1.5 0 0 0 1.5-1.5V9"/></svg>
@@ -3840,11 +3849,14 @@ targetHalo.position.y = .00024; targetHalo.renderOrder = 3; tgtMark.add(targetHa
 let tgtAmt = 0, tgtIdx = -1;
 const aimedPeg = () => pegUnder(cursorTarget(_hit));
 function updateTargetPeg(dt) {
+  const picking = document.body.hasAttribute('data-tweezers') && !pluck && workStage === 'bead' && finale === 'none';
   const show = ptrOnCanvas && penMode === 'follow' && penSel >= 0 && magMode !== 'pick';
-  const idx = show ? aimedPeg() : -1, ok = idx >= 0 && !placed.col[idx];
+  const idx = picking && ptrOnCanvas && magMode !== 'pick' ? tweezerPeg() : show ? aimedPeg() : -1;
+  const ok = idx >= 0 && (picking || !placed.col[idx]);
+  targetHalo.position.y = picking && ok && placed.col[idx] ? PEGS.pitch * 1.05 : .00024;
   if (ok && idx !== tgtIdx) pegPos(idx, tgtMark.position);
   tgtIdx = ok ? idx : -1;
-  const goal = ok ? (canPlace() ? 1 : 0.4) : 0, prev = tgtAmt;
+  const goal = ok ? (picking || canPlace() ? 1 : 0.4) : 0, prev = tgtAmt;
   tgtAmt += (goal - tgtAmt) * (1 - Math.exp(-dt * (goal > tgtAmt ? 30 : 16)));
   if (Math.abs(goal - tgtAmt) < 0.004) tgtAmt = goal;
   tgtMat.opacity = tgtAmt; targetHaloMat.opacity = tgtAmt; tgtMark.visible = ok && tgtAmt > 0;
@@ -3886,7 +3898,7 @@ renderer.domElement.addEventListener('pointerdown', e => {
   }
   if (document.body.hasAttribute('data-tweezers') && workStage === 'bead' && view.t === 1 && finale === 'none') {
     lastPtr.x = e.clientX; lastPtr.y = e.clientY;
-    if (cursorAt(BOARD_TOP + PEGS.pitch * 0.8, _hit)) removeBead(pegUnder(_hit));
+    if (!pluck && magMode !== 'pick') removeBead(tweezerPeg(), true);
     return;
   }
   if (penMode !== 'follow' || penSel < 0) return;
@@ -3917,12 +3929,19 @@ const tweezerRest = new THREE.Vector3(0.309, 0.001, 0.625);
 tweezers.position.copy(tweezerRest); tweezers.rotation.y = -0.23; scene.add(tweezers);
 const tweezerHit = new THREE.Mesh(new THREE.BoxGeometry(0.145,0.016,0.026), new THREE.MeshBasicMaterial());
 tweezerHit.position.x = 0.066; tweezerHit.visible = false; tweezers.add(tweezerHit);
+let pluck = null;
+function tweezerPeg() {
+  return cursorAt(BOARD_TOP + PEGS.pitch * .8, _hit) ? pegUnder(_hit) : -1;
+}
 function updateTweezers() {
+  if (pluck) return false;
   if (!document.body.hasAttribute('data-tweezers') || !cursorAt(BOARD_TOP + PEGS.pitch * .8, _fh)) return false;
   if (tweezers.position.distanceToSquared(_fh) < 1e-12) return false;
   tweezers.position.copy(_fh); return true;
 }
 function setTweezers(on) {
+  pluck = null;
+  tweezers.scale.z = 1;
   if (document.body.hasAttribute('data-tweezers') !== on) sound(on ? 'metal' : 'wood', .7);
   tweezers.position.copy(tweezerRest); tweezers.rotation.set(0,-0.23,on ? 0.63 : 0);
   needRender = true;
@@ -3934,7 +3953,7 @@ $('tweezers').addEventListener('click', () => {
   deselectBead(); setTweezers(active);
 });
 function undoBead() { removeBead(placed.order.at(-1)); }
-function removeBead(idx) {
+function removeBead(idx, withTweezers = false) {
   const slot = placed.order.indexOf(idx);
   if (slot < 0 || workStage !== 'bead' || finale !== 'none') return;
   sound('pop');
@@ -3946,7 +3965,9 @@ function removeBead(idx) {
   saveHeat();
   boardBeads.count = placed.order.length;
   const m = new THREE.Mesh(boardBeadGeo, new THREE.MeshStandardMaterial({ color: hex, roughness: 0.34, transparent: true, depthWrite: false }));
-  pegPos(idx, m.position); scene.add(m); ghosts.push({ m, t: 0 });
+  pegPos(idx, m.position); scene.add(m); const ghost = { m, t: 0 };
+  ghosts.push(ghost);
+  if (withTweezers && !reduceMotion) pluck = ghost;
   savePlaced(); drawBeadPreview(); needRender = true;
 }
 function updateBoardBeads(dt) {
@@ -3962,6 +3983,16 @@ function updateBoardBeads(dt) {
   for (let k = ghosts.length - 1; k >= 0; k--) {
     const g = ghosts[k]; g.t += dt; const u = clamp(g.t / 0.42, 0, 1);
     g.m.position.y = BOARD_TOP + easeOutCubic(u) * 0.022; g.m.material.opacity = 1 - u;
+    if (g === pluck) {
+      const grip = Math.min(1, u / .25), lift = easeOutCubic(Math.max(0, (u - .25) / .75));
+      const release = Math.max(0, (u - .72) / .28);
+      g.m.position.y = BOARD_TOP + .028 * lift;
+      g.m.material.opacity = 1 - release;
+      tweezers.position.copy(g.m.position);
+      tweezers.position.y += PEGS.pitch * (1.2 - .65 * grip);
+      tweezers.scale.z = 1 - .38 * grip * (1 - release);
+      if (u >= 1) pluck = null;
+    }
     if (u >= 1) { scene.remove(g.m); g.m.material.dispose(); ghosts.splice(k, 1); }
     busy = true;
   }
@@ -3970,7 +4001,9 @@ function updateBoardBeads(dt) {
 
 /* ---------- 왼쪽 도구: 돋보기(확대) · 뒤로 가기, 왼쪽 위 시안 ---------- */
 const btZoom = $('btZoom'), btArea = $('btArea'), btUndo = $('btUndo'), bpCanvas = $('bpCanvas');
-function drawBeadPreview() {          // 놓은 비즈가 실시간으로 픽셀 점으로 표시됨
+let heatHints = false;
+function drawBeadPreview() {
+          // 놓은 비즈가 실시간으로 픽셀 점으로 표시됨
   const S = bpCanvas.width, c = S / DN, g = bpCanvas.getContext('2d');
   g.clearRect(0, 0, S, S);
   g.fillStyle = 'rgba(120, 100, 80, 0.16)';
@@ -3978,7 +4011,12 @@ function drawBeadPreview() {          // 놓은 비즈가 실시간으로 픽셀
   // 다림질 전: 틈이 있는 둥근 픽셀 / 열을 받을수록 커지고 모서리가 각져서, 다 익으면 이웃과 틈 없이 이어짐
   for (const idx of placed.order) {
     const h = heat[idx], gap = 1.1 * (1 - h), sz = c - gap + (h >= 1 ? 0.6 : 0), x = (idx % DN) * c + (c - sz) / 2, y = Math.floor(idx / DN) * c + (c - sz) / 2;
+    // Draw the original bead before the heat cue.
     g.fillStyle = placed.col[idx]; g.beginPath(); g.roundRect(x, y, sz, sz, c * 0.22 * (1 - h)); g.fill();
+    if (heatHints && h < 1) {
+      g.fillStyle = 'rgba(255,188,66,.48)'; g.fillRect(x,y,sz,sz);
+      g.strokeStyle = '#fff1b5'; g.lineWidth = .75; g.strokeRect(x,y,sz,sz);
+    }
   }
 }
 drawBeadPreview();
@@ -4636,6 +4674,18 @@ addEventListener('keydown', e => {          // Esc: 든 다리미를 제자리�
   if (e.key !== 'Escape' || dm.dataset.open === 'true' || magMode || ironMode === 'rest') return;
   e.preventDefault(); e.stopImmediatePropagation(); putDownIron();
 }, true);
+const ironGuide = $('ironGuide');
+let guideStart = null;
+function updateIronGuide(t) {
+  const active = ironActive() && !ironDone && placed.order.length > 0 && !document.hidden;
+  if (ironGuide.hidden === active) ironGuide.hidden = !active;
+  if (!active) guideStart = null;
+  else if (guideStart === null) guideStart = t;
+  const show = active && t - guideStart >= 3000;
+  const changed = show !== heatHints;
+  if (changed) { heatHints = show; drawBeadPreview(); }
+  return changed;
+}
 function updateIron(dt, t) {
   let busy = updateSteam(dt);
   const gw = workStage === 'iron' && ironMode === 'rest' && finale === 'none' && view.target === 1 && magMode !== 'pick' ? (ironHover ? 1 : 0.6) : 0;
@@ -5588,6 +5638,7 @@ function frame(t) {
   if (updateMag(dt, t)) needRender = true;
   if (updateCloseZoom(dt)) needRender = true;
   if (updateTape(dt, t)) needRender = true;
+  if (updateIronGuide(t)) needRender = true;
   if (updateIron(dt, t)) needRender = true;
   if (updateFinale(dt, t)) needRender = true;
   if (updateExhibit(dt, t)) needRender = true;
