@@ -501,6 +501,20 @@ body[data-gallery] #stage canvas { touch-action:none; }
 body[data-tweezers] canvas { cursor:crosshair!important; }
 #galleryControls { position:fixed; bottom:5vh; left:50%; transform:translateX(-50%); z-index:12; text-align:center; background:var(--chip); color:var(--fg); border-radius:15px; padding:10px 16px; box-shadow:0 3px 15px #342a2229; }
 #galleryControls button { color:#393d32; border:1px solid var(--chip-line); background:#e5e9da; border-radius:8px; padding:6px 12px; cursor:pointer; }
+body[data-gallery="piece"] #galleryControls { background:none; padding:0; box-shadow:none; }
+#galleryDates { position:fixed; bottom:calc(5vh + 50px); left:50%; transform:translateX(-50%); z-index:12;
+  display:flex; gap:clamp(12px,2vw,26px); justify-content:center; width:max-content; max-width:95vw; color:var(--fg);
+  font-size:clamp(12px,1.25vw,15px); font-weight:500; pointer-events:none; }
+#galleryDates[hidden] { display:none; }
+#galleryDates > span { display:flex; align-items:center; gap:7px; white-space:nowrap; }
+.gallery-date-label { background:var(--chip); color:var(--fg); border:1px solid var(--chip-line); padding:3px 8px; border-radius:8px; font-size:.92em; font-weight:600; box-shadow:0 2px 6px #342a2214; }
+#galleryRotateHint { position:fixed; z-index:12; top:calc(16px + env(safe-area-inset-top,0px)); left:50%;
+  transform:translateX(-50%); background:var(--chip); color:var(--fg); border:1px solid var(--chip-line);
+  border-radius:12px; padding:10px 16px; box-shadow:0 3px 15px #342a2229; margin:0; pointer-events:none; }
+@media (prefers-reduced-motion:no-preference) {
+  #galleryRotateHint:not([hidden]) { animation:galleryHintIn .3s ease-out; }
+  @keyframes galleryHintIn { from { opacity:0; transform:translate(-50%,-8px); } }
+}
 #galleryInfo { margin:0 0 6px; font-size:13px; }
 #galleryTrash { position:fixed; z-index:13; transform:translate(-50%,-50%); display:grid; place-items:center;
   width:44px; height:44px; padding:0; border:1px solid var(--chip-line); border-radius:12px;
@@ -619,6 +633,11 @@ body[data-bead="on"][data-view="close"] #soundToggle { right:calc(108px + env(sa
   </div>
 </div>
 
+<p id="galleryRotateHint" role="status" hidden>드래그하여 회전</p>
+<div id="galleryDates" hidden>
+  <span><span class="gallery-date-label">시작</span><time id="galleryStarted"></time></span>
+  <span><span class="gallery-date-label">완성</span><time id="galleryFinished"></time></span>
+</div>
 <div id="galleryControls" hidden><p id="galleryInfo" aria-live="polite"></p><button id="galleryBack">방으로</button></div>
 <button id="galleryTrash" type="button" aria-label="전시 작품 버리기" title="전시 작품 버리기" aria-haspopup="dialog" hidden></button>
 <dialog id="galleryDiscard" aria-labelledby="galleryDiscardTitle">
@@ -2043,9 +2062,10 @@ function furnitureBox(group, material, w, h, d, radius, x, y, z) {
   return mesh;
 }
 
+const deskMonitor = new THREE.Group();
 const monitorDisplay = new THREE.MeshBasicMaterial({ color: 0x5a6260, toneMapped: false });
 {
-  const monitor = new THREE.Group();
+  const monitor = deskMonitor;
   monitor.position.set(-0.93, 0, 0.21);
   monitor.rotation.y = 0.16;
   const bezel = new THREE.MeshStandardMaterial({ color: 0x292725, roughness: 0.49 });
@@ -3592,7 +3612,11 @@ function putDown() {
   penMode = 'back';
 }
 const _q2 = new THREE.Quaternion(), _p2 = new THREE.Vector3(), _rot = new THREE.Quaternion();
-function setPose(p, q) { pen.position.copy(p); pen.quaternion.copy(q); }
+function setPose(p, q) {
+  pen.position.copy(p);
+  pen.quaternion.copy(q);
+  clearDeskProps(pen);
+}
 function shakeWave(t, hz, dt, strength) {
   // Each take builds to its loudest collisions about 25 ms into the stroke.
   const stroke = (t + .025) * (2 * hz) - .5;
@@ -3937,7 +3961,9 @@ function updateTweezers() {
   if (pluck) return false;
   if (!document.body.hasAttribute('data-tweezers') || !cursorAt(BOARD_TOP + PEGS.pitch * .8, _fh)) return false;
   if (tweezers.position.distanceToSquared(_fh) < 1e-12) return false;
-  tweezers.position.copy(_fh); return true;
+  tweezers.position.copy(_fh);
+  clearDeskProps(tweezers);
+  return true;
 }
 function setTweezers(on) {
   pluck = null;
@@ -4302,7 +4328,12 @@ function tapeCursor(out) {
 const surfY = (x, z) => Math.max(groundH(x, z) + TP.base + strips.length * TP.layer, tapeTop(x, z) + 0.0005);
 function heldPose(outP, outQ) {
   const lift = TP.hover * (1 - contact * contact * (3 - 2 * contact));
-  outP.set(rollXZ.x, surfY(rollXZ.x, rollXZ.z) + TP.R + lift, rollXZ.z);
+  const axleX = -Math.sin(rollHeading) * TP.w / 2, axleZ = Math.cos(rollHeading) * TP.w / 2;
+  let surface = 0;
+  for (let side = -1; side <= 1; side += .5) {
+    surface = Math.max(surface, surfY(rollXZ.x + side * axleX, rollXZ.z + side * axleZ));
+  }
+  outP.set(rollXZ.x, surface + TP.R + lift, rollXZ.z);
   _ta.set(-Math.sin(rollHeading), 0, Math.cos(rollHeading));            // 롤 축 = 진행 방향의 수직(가로)
   outQ.setFromUnitVectors(UP, _ta).premultiply(_tq2.setFromAxisAngle(_ta, rollSpin));
 }
@@ -4383,7 +4414,9 @@ function putDownTape() {
 }
 function beginStrip() {
   if (tapeMode !== 'held' || liveStrip) return;
-  tapeCursor(_tc); rollXZ.set(_tc.x, 0, _tc.z); tHead.copy(rollXZ);
+  tapeCursor(_tc);
+  if (tapeObstructed(_tc.x, _tc.z)) return;
+  rollXZ.set(_tc.x, 0, _tc.z); tHead.copy(rollXZ);
   liveStrip = { pts: [[tHead.x, tHead.z]], seed: Math.floor(Math.random() * 1e9) };
   sound('tapePress', .46);
   tapePress = true; needRender = true;
@@ -4400,7 +4433,10 @@ function advanceStrip() {                   // 머리가 커서 쪽으로 2mm씩
       if (Math.abs(diff) > Math.PI / 2 && dist < TP.rMin * 1.6) break;   // 바로 뒤쪽이면 충분히 멀어질 때까지 기다렸다가 크게 돌아감
       const mt = TP.step / TP.rMin; rollHeading += clamp(diff, -mt, mt);
     }
-    tHead.x += Math.cos(rollHeading) * TP.step; tHead.z += Math.sin(rollHeading) * TP.step;
+    const x = tHead.x + Math.cos(rollHeading) * TP.step;
+    const z = tHead.z + Math.sin(rollHeading) * TP.step;
+    if (tapeObstructed(x, z)) break;
+    tHead.set(x, 0, z);
     liveStrip.pts.push([tHead.x, tHead.z]); rollSpin -= TP.step / TP.R; moved = true;
   }
   if (moved) setStripMeshes(liveStrip, strips.length, false);
@@ -4475,6 +4511,7 @@ function updateTape(dt, t) {
     }
     contact = tapePress ? Math.min(1, contact + dt / 0.08) : Math.max(0, contact - dt / 0.3);
     heldPose(tapeRoll.position, tapeRoll.quaternion);
+    clearDeskProps(tapeRoll);
   } else {
     tapeSeq.t += dt;
     const dur = tapeMode === 'pick' ? 0.5 : 0.55, u = clamp(tapeSeq.t / dur, 0, 1), e = easeIO(u);
@@ -4482,6 +4519,7 @@ function updateTape(dt, t) {
     else { _tp.copy(tapeRest.p); _tq.copy(tapeRest.q); }
     tapeRoll.position.lerpVectors(tapeSeq.p, _tp, e); tapeRoll.position.y += Math.sin(Math.PI * e) * 0.05;
     tapeRoll.quaternion.slerpQuaternions(tapeSeq.q, _tq, e);
+    if (u < 1 || tapeMode === 'pick') clearDeskProps(tapeRoll);
     if (u >= 1) {
       if (tapeMode === 'pick') tapeMode = 'held';
       else { sound('wood', .78); tapeMode = 'rest'; tapeRoll.position.copy(tapeRest.p); tapeRoll.quaternion.copy(tapeRest.q); setRollShadow(true); delete document.body.dataset.held; }
@@ -4706,7 +4744,8 @@ function updateIron(dt, t) {
     // 떠서 움직일 때는 가는 쪽으로 아주 살짝 기울어짐 (바닥이 닿으면 평평)
     const vx = (ironXZ.x - px) / Math.max(dt, 1e-3), vz = (ironXZ.z - pz) / Math.max(dt, 1e-3), sp = Math.hypot(vx, vz);
     if (sp > 1e-3) { _iv.set(vz, 0, -vx).normalize(); _iTilt.setFromAxisAngle(_iv, -Math.min(0.07, sp * 0.12) * (1 - ironContact)); iron.quaternion.premultiply(_iTilt); }
-    if (ironPress && ironContact > 0.95) {
+    const aboveObstacle = clearDeskProps(iron);
+    if (ironPress && ironContact > 0.95 && !aboveObstacle) {
       if (previousContact <= .95) sound('wood', .55);
       if (sp > .006) sound('rub', Math.min(.39, .11 + sp * 1.5), .1);
       applyHeat(dt);
@@ -4718,6 +4757,7 @@ function updateIron(dt, t) {
     else { _ip.copy(ironRest.p); _iq.copy(ironRest.q); }
     iron.position.lerpVectors(ironSeq.p, _ip, e); iron.position.y += Math.sin(Math.PI * e) * 0.05;
     iron.quaternion.slerpQuaternions(ironSeq.q, _iq, e);
+    if (u < 1 || ironMode === 'pick') clearDeskProps(iron);
     if (u >= 1) {
       if (ironMode === 'pick') ironMode = 'held';
       else { sound('wood'); ironMode = 'rest'; iron.position.copy(ironRest.p); iron.quaternion.copy(ironRest.q); setIronShadow(true); if (tapeMode === 'rest') delete document.body.dataset.held; }
@@ -5391,7 +5431,7 @@ addEventListener('keydown', e => {           // Esc: 팝업이 떠 있으면 다
   if (ex.mode === 'pending') setEx('hold');
   else if (ex.mode === 'hold') cancelExhibit();
 }, true);
-const gallery = { open: false, selected: null, pointer: null, yaw: 0, pitch: 0, progress: 0 };
+const gallery = { returning: false, returnRotation: new THREE.Quaternion(), open: false, selected: null, pointer: null, yaw: 0, pitch: 0, progress: 0 };
 const galleryTrash = $('galleryTrash'), galleryDiscard = $('galleryDiscard'), galleryDiscardError = $('galleryDiscardError');
 galleryTrash.innerHTML = TRASH;
 const galleryPlane = new THREE.Plane(new THREE.Vector3(0,0,1), -boardFront);
@@ -5406,6 +5446,10 @@ function overDisplayBoard(e) {
     Math.abs(galleryPoint.y - BOARD.cy) <= BOARD.h / 2;
 }
 function galleryList() {
+  document.body.dataset.gallery = 'open';
+  $('galleryInfo').hidden = false;
+  $('galleryRotateHint').hidden = true;
+  $('galleryDates').hidden = true;
   galleryTrash.hidden = true;
   $('galleryInfo').textContent = wallPieces.length ? '살펴볼 작품을 선택하세요' : '아직 전시한 작품이 없어요';
   $('galleryBack').textContent = '방으로';
@@ -5455,15 +5499,25 @@ function selectGalleryPiece(e) {
   for (let i = 0; i < w.offs.length; i += 2) bounds.expandByPoint(new THREE.Vector2(w.offs[i], w.offs[i+1]));
   gallery.size = Math.max(bounds.max.x - bounds.min.x, bounds.max.y - bounds.min.y) + PEGS.pitch;
   w.mesh.castShadow = false; w.sh.visible = false; sky.shadow.needsUpdate = lamp.shadow.needsUpdate = true;
-  $('galleryInfo').textContent = '드래그하여 회전 · 시작 ' + dateLabel(w.started) + ' · 완성 ' + dateLabel(w.finished);
+  document.body.dataset.gallery = 'piece';
+  $('galleryInfo').hidden = true;
+  $('galleryStarted').textContent = dateLabel(w.started);
+  $('galleryFinished').textContent = dateLabel(w.finished);
+  $('galleryDates').hidden = false;
+  $('galleryRotateHint').hidden = false;
   $('galleryBack').textContent = '전시대로'; needRender = true;
 }
 function galleryBack() {
   const w = gallery.selected;
   if (w) {
-    sound('wood', .72);
-    stickAt(w, w.sh, w.x, w.y); gallery.selected = null; gallery.pointer = null;
-    sky.shadow.needsUpdate = lamp.shadow.needsUpdate = true; galleryList();
+    if (gallery.returning) return;
+    gallery.returning = true;
+    gallery.pointer = null;
+    gallery.returnRotation.copy(w.grp.quaternion);
+    galleryTrash.hidden = true;
+    $('galleryDates').hidden = true;
+    $('galleryRotateHint').hidden = true;
+    $('galleryControls').hidden = true;
   } else {
     sound('cloth', .65);
     gallery.open = false; wallV.target = 0; delete document.body.dataset.gallery; $('galleryControls').hidden = true;
@@ -5475,7 +5529,7 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape' && gallery.open && !galleryDiscard.open) { e.preventDefault(); e.stopImmediatePropagation(); galleryBack(); }
 }, true);
 renderer.domElement.addEventListener('pointerdown', e => {
-  if (!gallery.selected || e.button !== 0) return;
+  if (!gallery.selected || gallery.returning || gallery.progress < 1 || e.button !== 0) return;
   gallery.pointer = e.pointerId; gallery.x = e.clientX; gallery.y = e.clientY;
   renderer.domElement.setPointerCapture(e.pointerId);
 });
@@ -5490,15 +5544,32 @@ renderer.domElement.addEventListener('lostpointercapture', () => { gallery.point
 function updateGallery(dt) {
   const w = gallery.selected;
   if (!w) return false;
-  const moving = gallery.progress < 1;
-  gallery.progress = Math.min(1, gallery.progress + dt / 0.5);
-  const u = easeIO(gallery.progress), distance = WALLV.dist * 0.48;
+  const moving = gallery.returning || gallery.progress < 1;
+  const target = gallery.returning ? 0 : 1;
+  const step = gallery.returning ? -dt / .5 : dt / .5;
+  gallery.progress = reduceMotion ? target : clamp(gallery.progress + step, 0, 1);
+  if (gallery.returning && gallery.progress === 0) {
+    stickAt(w, w.sh, w.x, w.y);
+    gallery.selected = null;
+    gallery.returning = false;
+    sky.shadow.needsUpdate = lamp.shadow.needsUpdate = true;
+    $('galleryControls').hidden = false;
+    galleryList();
+    sound('wood', .72);
+    return true;
+  }
+  const distance = WALLV.dist * .48;
+  const center = easeIO(gallery.progress);
   const half = Math.min(FR.close.t, FR.close.r);
   const scale = 2 * distance * half * 0.56 / gallery.size;
-  w.grp.position.set(THREE.MathUtils.lerp(w.x, 0, u), THREE.MathUtils.lerp(w.y, BOARD.cy, u),
-    boardFront + THREE.MathUtils.lerp(EX.gapZ, WALLV.dist - distance, u));
-  w.grp.scale.setScalar(THREE.MathUtils.lerp(EX.s, scale, u));
-  w.grp.quaternion.setFromEuler(galleryRotation.set(gallery.pitch, gallery.yaw, 0)).multiply(exQ);
+  w.grp.position.set(THREE.MathUtils.lerp(w.x, 0, center), THREE.MathUtils.lerp(w.y, BOARD.cy, center),
+    boardFront + THREE.MathUtils.lerp(EX.gapZ, WALLV.dist - distance, center));
+  w.grp.scale.setScalar(THREE.MathUtils.lerp(EX.s, scale, center));
+  if (gallery.returning) {
+    w.grp.quaternion.slerpQuaternions(exQ, gallery.returnRotation, ramp(.35, 1, gallery.progress));
+  } else {
+    w.grp.quaternion.setFromEuler(galleryRotation.set(gallery.pitch, gallery.yaw, 0)).multiply(exQ);
+  }
   if (gallery.progress === 1) {
     const radius = gallery.size * w.grp.scale.x * Math.SQRT1_2;
     galleryPoint.copy(w.grp.position); galleryPoint.x += radius; galleryPoint.project(camera);
@@ -5597,6 +5668,56 @@ function updateExhibit(dt, t) {
 }
 
 /* ---------- 루프 ---------- */
+// Use the visible tool geometry for clearance; picking proxies are invisible.
+const deskProps = [beadCase, moodLamp, deskMonitor, pen, tweezers, tapeRoll, iron];
+const localDeskBounds = new Map();
+const boundsMatrix = new THREE.Matrix4(), inverseRoot = new THREE.Matrix4();
+const movingBounds = new THREE.Box3(), obstacleBounds = new THREE.Box3();
+const boundsPart = new THREE.Box3();
+for (const prop of deskProps) {
+  prop.updateWorldMatrix(true, true);
+  inverseRoot.copy(prop.matrixWorld).invert();
+  const bounds = new THREE.Box3();
+  prop.traverseVisible(part => {
+    if (!part.isMesh) return;
+    if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
+    boundsPart.copy(part.geometry.boundingBox);
+    boundsPart.applyMatrix4(boundsMatrix.multiplyMatrices(inverseRoot, part.matrixWorld));
+    bounds.union(boundsPart);
+  });
+  localDeskBounds.set(prop, bounds);
+}
+function deskBounds(prop, out) {
+  prop.updateMatrix();
+  return out.copy(localDeskBounds.get(prop)).applyMatrix4(prop.matrix);
+}
+function deskClearance(tool, bounds) {
+  let lift = Math.max(0, -bounds.min.y);
+  for (const prop of deskProps) {
+    if (prop === tool || !prop.visible) continue;
+    deskBounds(prop, obstacleBounds);
+    if (bounds.min.x >= obstacleBounds.max.x || bounds.max.x <= obstacleBounds.min.x ||
+        bounds.min.z >= obstacleBounds.max.z || bounds.max.z <= obstacleBounds.min.z) continue;
+    if (bounds.max.y + lift > obstacleBounds.min.y && bounds.min.y + lift < obstacleBounds.max.y) {
+      lift = obstacleBounds.max.y - bounds.min.y + .002;
+    }
+  }
+  return lift;
+}
+function clearDeskProps(tool) {
+  const lift = deskClearance(tool, deskBounds(tool, movingBounds));
+  tool.position.y += lift;
+  return lift > 0;
+}
+function tapeObstructed(x, z) {
+  const c = Math.abs(Math.cos(rollHeading)), s = Math.abs(Math.sin(rollHeading));
+  const halfX = c * TP.R + s * TP.w / 2, halfZ = s * TP.R + c * TP.w / 2;
+  const y = surfY(x, z);
+  movingBounds.min.set(x - halfX, y, z - halfZ);
+  movingBounds.max.set(x + halfX, y + 2 * TP.R, z + halfZ);
+  return deskClearance(tapeRoll, movingBounds) > 0;
+}
+
 let needRender = true, last = performance.now();
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000); last = t;
