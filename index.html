@@ -2481,7 +2481,12 @@ function goView(target) {
   view.target = target; boardHover = false;
   renderer.domElement.style.cursor = '';
   document.body.dataset.view = target ? 'to-close' : 'to-room';
-  if (reduceMotion) { view.t = target; placeCamera(); needRender = true; }
+  if (reduceMotion) {
+    view.t = target;
+    document.body.dataset.view = target ? 'close' : 'room';
+    placeCamera();
+    needRender = true;
+  }
 }
 document.getElementById('backBtn').addEventListener('click', () => goView(0));
 addEventListener('keydown', e => {   // 디자인 창이 열려 있으면 Esc는 창이 먼저 씀
