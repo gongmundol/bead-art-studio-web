@@ -374,6 +374,12 @@ body[data-bead="on"][data-mag="pick"] .design-dock, body[data-bead="on"][data-ma
 body[data-bead="on"][data-mag="pick"] .back-btn, body[data-bead="on"][data-mag="zoom"] .back-btn { transform: translate(40px, -40px); transition: transform .45s ease; }
 .esc-hint { left: calc(16px + env(safe-area-inset-left, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   padding: 8px 12px; border-radius: 8px; font-size: 12.5px; background: var(--chip); border: 1px solid var(--chip-line); color: var(--fg); transform: translateY(10px); }
+#magScale { display:none; position:fixed; left:18px; top:50%; transform:translateY(-50%); z-index:35; flex-direction:column; align-items:center; gap:10px; padding:10px 6px; background:rgba(253,249,238,.96); color:#514437; border:1px solid #71583b30; border-radius:14px; box-shadow:0 3px 12px #40271122; font:600 12px system-ui; }
+body[data-mag="zoom"] #magScale { display:flex; }
+#magScale input { writing-mode:vertical-lr; direction:rtl; width:28px; height:clamp(64px,18vh,150px); margin:0; accent-color:#817558; cursor:pointer; touch-action:none; }
+#magScale button { display:grid; place-items:center; width:32px; height:32px; padding:0; background:none; border:0; color:inherit; cursor:pointer; border-radius:9px; }
+#magScale button:hover { background:#826b4820; }
+#magScale output { width:36px; text-align:center; }
 body[data-mag="zoom"] .esc-hint { opacity: 1; visibility: visible; transform: none; transition: opacity .4s ease .5s, transform .4s ease .5s; }
 /* ---------- 다음 단계 버튼 (비즈 배치 → 테이프), 오른쪽 아래 ---------- */
 .next-btn { position: fixed; z-index: 5; right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px));
@@ -684,6 +690,11 @@ body[data-bead="on"][data-view="close"] #soundToggle { right:calc(108px + env(sa
     </button>
     <span class="bt-tip">뒤로 가기 (ctrl + Z)</span>
   </div>
+</div>
+<div id="magScale">
+  <output for="magRange" id="magValue">100%</output>
+  <input id="magRange" type="range" min="50" max="100" step="5" value="100" aria-label="&#54869;&#45824; &#48176;&#50984;" aria-orientation="vertical">
+  <button type="button" id="magMinus" aria-label="&#52629;&#49548;" title="&#52629;&#49548;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M7 10h6m2 5 6 6"/></svg></button>
 </div>
 <div class="esc-hint" id="escHint">esc를 누르면 돌아가요</div>
 <div class="final-veil" aria-hidden="true"></div>
@@ -1071,8 +1082,39 @@ const workshopAudio = (() => {
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 } }
 </script>
-<script id="workshop-game" type="module">
-import * as THREE from 'three';
+<script id="workshop-game" type="module">import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const roots = [...document.body.children].filter(el =>
+  el.compareDocumentPosition(document.getElementById('workshop-game')) & Node.DOCUMENT_POSITION_FOLLOWING &&
+  !el.matches('script,style,link,#loading,#soundToggle,#bootError'));
+const templates = roots.map(el => el.cloneNode(true));
+const initialData = {...document.body.dataset};
+function mountWorkshop(expanding = false) {
+const lifetime = new AbortController();
+function listen(target, type, fn, options) {
+  const opts = typeof options === 'boolean' ? {capture:options} : options;
+  target.addEventListener(type, fn, {...opts, signal:lifetime.signal});
+}
+function watchSize(fn) {
+  const observer = new ResizeObserver(fn);
+  lifetime.signal.addEventListener('abort', () => observer.disconnect());
+  return observer;
+}
+function requestAnimationFrame(fn) {
+  return window.requestAnimationFrame(t => { if (!lifetime.signal.aborted) fn(t); });
+}
+function setTimeout(fn, delay, ...args) {
+  return window.setTimeout(() => { if (!lifetime.signal.aborted) fn(...args); }, delay);
+}
+
+
 const demoMode = new URLSearchParams(location.search).get('guide') === 'play';
 const tutorialMemory = new Map();
 const gameStorage = demoMode ? {
@@ -1126,13 +1168,13 @@ async function playWorkshopDemo() {
 }
 
 const beadAnalytics = demoMode ? null : window.beadAnalytics;
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+
+
+
+
+
+
 
 const D2R = Math.PI / 180;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -1141,7 +1183,7 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- 렌더러 ---------- */
 const stage = document.getElementById('stage');
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+
 renderer.setPixelRatio(1);   // 이 PC 기준: 1.25배면 프레임당 23ms, 1배면 8ms
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1187,13 +1229,19 @@ composer.addPass(gradePass);
 const ROOM = { halfW: 1.9, ceil: 2.6, front: 2.0 };
 const BOARD = { w: 1.0, h: 0.78, cy: 0.62, gap: 0.014, r: 0.026 };
 // 비즈보드: 한 변 S, 8×8 칸, 칸마다 4×4 핀 = 32×32 핀. 책상 가로 정중앙, 깊이 방향 가운데쯤
-const BEAD = { S: 0.42, z: 0.36, t: 0.009, feet: 0.0025, border: 0.013, cells: 8, per: 4 };
+const boardSizeKey = 'studio.boardSize';
+let DN = 32;
+try { if (gameStorage.getItem(boardSizeKey) === '48') DN = 48; } catch {}
+const layoutScale = DN / 32;
+const deskZ = z => z * layoutScale;
+const boardPitch = (.42 - 2 * .013) / 32;
+const BEAD = { S: boardPitch * DN + .026, z: deskZ(.36), t: 0.009, feet: 0.0025, border: 0.013, cells: DN / 4, per: 4 };
 // 비즈판 밑에 까는 둥근 데스크 패드
-const MAT = { w: 0.57, d: 0.53, r: 0.14, t: 0.0015, x: -0.029, z: BEAD.z + 0.008 };
+const MAT = { w: .57 * layoutScale, d: .53 * layoutScale, r: .14 * layoutScale, t: .0015, x: -.029 * layoutScale, z: deskZ(.368) };
 const DESK_D = 1.7;
-const IRON = { x: 0.4, z: 0.11, L: 0.26, yaw: 0.06 };   // 미니 다리미: 책상 오른쪽 뒤(클로즈업에서 오른쪽 위), 앞코가 오른쪽
-const PEN = { x: 0.405, z: 0.5, L: 0.25, yaw: 1.855 };   // 비즈 펜: 보드 오른쪽, 머리가 왼쪽 뒤·팁이 오른쪽 앞 (클로즈업 이미지 기준)
-const CASE = { x: -0.43, z: 0.46, W: 0.26, yaw: -1.234 };   // 비즈 케이스: 보드 왼쪽, 긴 변이 앞뒤로 70° 돌아감, 고리 탭이 보드 쪽
+const IRON = { x: 0.4 * layoutScale, z: deskZ(0.11), L: 0.26, yaw: 0.06 };   // 미니 다리미: 책상 오른쪽 뒤(클로즈업에서 오른쪽 위), 앞코가 오른쪽
+const PEN = { x: 0.405 * layoutScale, z: deskZ(0.5), L: 0.25, yaw: 1.855 };   // 비즈 펜: 보드 오른쪽, 머리가 왼쪽 뒤·팁이 오른쪽 앞 (클로즈업 이미지 기준)
+const CASE = { x: -0.43 * layoutScale, z: deskZ(0.46), W: 0.26, yaw: -1.234 };   // 비즈 케이스: 보드 왼쪽, 긴 변이 앞뒤로 70° 돌아감, 고리 탭이 보드 쪽
 
 /* ---------- 간접광 가림(AO) 텍스처: 벽 ---------- */
 const WALL = { x0: -ROOM.halfW, x1: ROOM.halfW, y0: -0.05, y1: 2.65 };
@@ -1319,6 +1367,7 @@ function makeDeskPad() {
   }
   const thread = new THREE.LineBasicMaterial({ color: 0xe1d5b7, transparent: true, opacity: 0.53, depthWrite: false });
   pad.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points), thread));
+  pad.name = "deskPad";
   scene.add(pad);
 }
 makeDeskPad();
@@ -1479,7 +1528,7 @@ scene.add(beadBoard);
 /* ---------- 무드등: 세로 주름 갓 + 나무 받침, 책상 왼쪽 뒤 ---------- */
 // 레퍼런스 사진에서 잰 비율: 갓 높이/폭 1.27, 옆선은 수직 직선, 위아래 모서리만 둥금,
 // 입구 지름 66%, 갓 아래 끝 78%, 받침 폭 74%
-const MOOD = { x: -0.42, z: 0.13, R: 0.085, H: 0.216, open: 0.66, bottom: 0.78,
+const MOOD = { x: -0.42 * layoutScale, z: deskZ(0.13), R: 0.085, H: 0.216, open: 0.66, bottom: 0.78,
   topCorner: 0.54, botCorner: 0.42,          // 둥근 모서리의 세로 길이 (R 배수)
   baseR: 0.063, baseH: 0.017, ribs: 120, wall: 0.0026, power: 1.8 };
 function seeded(seed) { return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -1798,7 +1847,7 @@ function revolve(segments, N, uvFn) {
   g.setIndex(idx);
   return g;
 }
-const TAPE = { x: 0.342, z: 0.278, R: 0.0847, yaw: 0.4 };   // 클로즈업 이미지의 동그라미 크기에 맞추고, 다리미 바닥과 6mm 띄움
+const TAPE = { x: 0.342 * layoutScale, z: deskZ(0.278), R: 0.0847, yaw: 0.4 };   // 클로즈업 이미지의 동그라미 크기에 맞추고, 다리미 바닥과 6mm 띄움
 const tapeMats = {
   paper: crepeMaterial({ color: 0xf2dfad, roughness: 0.86 }),
   kraft: new THREE.MeshStandardMaterial({ color: 0xa68c72, roughness: 0.9 }),
@@ -2066,7 +2115,7 @@ const deskMonitor = new THREE.Group();
 const monitorDisplay = new THREE.MeshBasicMaterial({ color: 0x5a6260, toneMapped: false });
 {
   const monitor = deskMonitor;
-  monitor.position.set(-0.93, 0, 0.21);
+  monitor.position.set(-.93, 0, .21);
   monitor.rotation.y = 0.16;
   const bezel = new THREE.MeshStandardMaterial({ color: 0x292725, roughness: 0.49 });
   const stand = new THREE.MeshStandardMaterial({ color: 0x343330, roughness: 0.58 });
@@ -2309,11 +2358,11 @@ const tgt = { x: 0, y: 0 }, cur = { x: 0, y: 0 };
 // 카메라는 벽을 똑바로 바라보고(세로선이 기울지 않음) 화면만 아래로 옮겨 책상을 담는다 (건축 사진의 렌즈 시프트)
 const FRAME = { wallTop: 1.12, deskFrontZ: 0.66 };   // 화면 위끝 = 벽 높이 1.12m, 아래끝 = 책상 앞쪽 0.66m
 // 비즈보드 클로즈업: 바로 위에서 내려다보고, 보드가 화면 높이의 62%를 채움 (화면 위 = 벽 쪽)
-const CLOSE = { fov: 32, fill: 0.62, c: new THREE.Vector3(0, MAT.t + BEAD.t + BEAD.feet, BEAD.z - 0.012), h: 1 };
+const CLOSE = { fov: 32, fill: 0.62, c: new THREE.Vector3(0, MAT.t + BEAD.t + BEAD.feet, deskZ(.348)), h: 1 };
 // 시야는 화면 가운데 기준 탄젠트(왼·오·위·아래)로 다룬다. 방: 렌즈 시프트로 아래로 치우침 → 클로즈업: 대칭
 const FR = { room: null, roomC: null, close: null };
 const view = { t: 0, target: 0 };            // 0 = 방, 1 = 클로즈업 (진행 중이면 그 사이)
-const zoomV = { t: 0, target: 0, center: new THREE.Vector3() };   // 돋보기 확대: 0 = 위에서 본 클로즈업, 1 = 고른 3×3 영역을 비스듬히 가까이
+const zoomV = { scale: 1, t: 0, target: 0, center: new THREE.Vector3() };   // 돋보기 확대: 0 = 위에서 본 클로즈업, 1 = 고른 3×3 영역을 비스듬히 가까이
 const _p0 = new THREE.Vector3(), _f0 = new THREE.Vector3(), _f = new THREE.Vector3(), _bx = new THREE.Vector3(1, 0, 0), _by = new THREE.Vector3(), _bz = new THREE.Vector3();
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _qId = new THREE.Quaternion();
 // 전시: 보드 위에서 벽의 페그보드 정면으로 돌아감 (0 = 지금 보기, 1 = 벽 정면). from: 출발한 보기(close/room)
@@ -2350,7 +2399,7 @@ function placeCamera() {
   // 돋보기 확대: 보드 중심 위에서, 고른 영역 둘레로 내려오며(orbit) 다가가 비스듬히(약 48°) 바라봄
   const z = easeIO(zoomV.t);
   if (z > 0) {
-    const halfW = FR.close.r, dist = (MAG_SIZE / 0.55) / (2 * halfW);
+    const halfW = FR.close.r, dist = (MAG_SIZE / 0.55) / (2 * halfW * zoomV.scale);
     const tgt = _zt.lerpVectors(C, zoomV.center, z), rr = THREE.MathUtils.lerp(CH, dist, z), ph = THREE.MathUtils.lerp(Math.PI / 2, 0.84, z);
     camera.position.set(tgt.x, tgt.y + rr * Math.sin(ph), tgt.z + rr * Math.cos(ph));
     _f.subVectors(tgt, camera.position).normalize(); _bz.copy(_f).negate(); _by.crossVectors(_bz, _bx);
@@ -2383,7 +2432,7 @@ function fitCamera() {
   FR.room = { l: -halfH, r: halfH, t: mid + halfV, b: mid - halfV };
   FR.roomC = { l: -halfH, r: halfH, t: halfV, b: -halfV };
   // 클로즈업: 보드 높이가 화면의 62%, 세로로 긴 창에서는 보드 양옆 4cm까지 들어오도록 조금 더 올라감 (벽이 보이지 않게)
-  const th = Math.tan(CLOSE.fov / 2 * D2R), vh = Math.max(BEAD.S / 2 / CLOSE.fill, (BEAD.S / 2 + 0.04) / aspect);
+  const th = Math.tan(CLOSE.fov / 2 * D2R), vh = Math.max(layoutScale * .21 / CLOSE.fill, layoutScale * .25 / aspect);
   CLOSE.h = vh / th;
   FR.close = { l: -th * aspect, r: th * aspect, t: th, b: -th };
   // 벽 정면: 페그보드 높이가 화면의 86% (살짝 클로즈업), 세로로 긴 창에서는 판 양옆이 들어오게 물러남
@@ -2395,13 +2444,13 @@ function fitCamera() {
   placeCamera();
   needRender = true;
 }
-addEventListener('resize', fitCamera);
-addEventListener('pointermove', e => {
+listen(window, 'resize', fitCamera);
+listen(window, 'pointermove', e => {
   if (reduceMotion) return;
   tgt.x = e.clientX / innerWidth * 2 - 1;
   tgt.y = -(e.clientY / innerHeight * 2 - 1);
 });
-document.documentElement.addEventListener('pointerleave', () => { tgt.x = 0; tgt.y = 0; });
+listen(document.documentElement, 'pointerleave', () => { tgt.x = 0; tgt.y = 0; });
 
 /* ---------- 무드등 켜기/끄기 ---------- */
 let baseBounce = 0, baseVignette = 0.3, nightLevel = 0;
@@ -2483,13 +2532,13 @@ function hitTest(e, obj) {
   return ray.intersectObject(obj, false).length > 0;
 }
 const inRoom = () => view.target === 0 && view.t === 0 && ex.mode === 'none' && !gallery.open && !wallV.t;
-renderer.domElement.addEventListener('pointermove', e => {
+listen(renderer.domElement, 'pointermove', e => {
   const lamp = overLamp(e);
   boardHover = inRoom() && !lamp && hitTest(e, boardHit);
   renderer.domElement.style.cursor = lamp || boardHover || (inRoom() && overDisplayBoard(e)) ? 'pointer' : '';
 });
-renderer.domElement.addEventListener('pointerleave', () => { boardHover = false; });
-renderer.domElement.addEventListener('click', e => {
+listen(renderer.domElement, 'pointerleave', () => { boardHover = false; });
+listen(renderer.domElement, 'click', e => {
   if (gallery.open) { selectGalleryPiece(e); return; }
   if (ex.mode !== 'none' || wallV.t > 0) return;
   if (overLamp(e)) { sound('switch'); setMood(!moodOn); return; }
@@ -2501,7 +2550,7 @@ renderer.domElement.addEventListener('click', e => {
 // data-view: room(방) → to-close(이동 중) → close(클로즈업) → to-room(돌아가는 중)
 document.body.dataset.view = 'room';
 function goView(target) {
-  if (view.target === target) return; if (target === 1) beadAnalytics?.milestone?.('bead_01_workspace');
+  if (view.target === target) return; if (target) beadAnalytics?.milestone?.('bead_01_workspace');
   sound('cloth', .72);
   if (!target && typeof deselectBead === 'function') { deselectBead(); if (magMode) exitZoom(); }   // 방으로 나가면 확대를 풀고 펜을 내려놓음
   if (!target && finale === 'final') exitFinal();
@@ -2518,7 +2567,7 @@ function goView(target) {
   }
 }
 document.getElementById('backBtn').addEventListener('click', () => goView(0));
-addEventListener('keydown', e => {   // 디자인 창이 열려 있으면 Esc는 창이 먼저 씀
+listen(window, 'keydown', e => {   // 디자인 창이 열려 있으면 Esc는 창이 먼저 씀
   if (e.key === 'Escape' && !e.defaultPrevented && document.getElementById('dm').dataset.open !== 'true' && penSel < 0 && !magMode && view.target === 1) goView(0);   // 색을 고른 상태면 Esc는 펜 내려놓기가 먼저
 });
 
@@ -2536,9 +2585,13 @@ const TZ_PLACE = {
 const placeSel = document.getElementById('place');
 const facingSel = document.getElementById('facing');
 const placeNote = document.getElementById('placeNote');
+const workKeys = new Set(['studio.work','beads.board.v1','beads.heat.v1','tape.strips.v1','finale.v1']);
+function workKey(key, size = DN) {
+  return size === 48 && workKeys.has(key) ? key + '.48' : key;
+}
 const store = {
-  get(k) { try { return gameStorage.getItem(k); } catch { return null; } },
-  set(k, v) { try { gameStorage.setItem(k, v); return true; } catch { return false; } },
+  get(k) { try { return gameStorage.getItem(workKey(k)); } catch { return null; } },
+  set(k, v) { try { gameStorage.setItem(workKey(k), v); return true; } catch { return false; } },
 };
 function setPlace(lat, lon, name, note) {
   place.lat = lat; place.lon = lon; place.name = name;
@@ -2578,7 +2631,7 @@ facingSel.addEventListener('change', () => { facing = +facingSel.value; store.se
 /* ---------- 시간 UI ---------- */
 const $ = id => document.getElementById(id);
 const sound = workshopAudio.play;
-document.addEventListener('click', e => {
+listen(document, 'click', e => {
   if (e.target.closest('button:is(.dm button, .bb-nav, #btZoom, #btArea, #fold, #designBtn)')) sound('switch', .58);
 });
 const timeIn = $('time'), timeOut = $('timeOut'), modeEl = $('mode');
@@ -2636,22 +2689,24 @@ fold.addEventListener('click', () => {
   fold.textContent = c ? '펼치기' : '접기';
   fold.setAttribute('aria-expanded', String(!c));
 });
-setInterval(() => { if (live) refresh(); }, 20000);
+const clockTimer = setInterval(() => { if (live) refresh(); }, 20000);
+lifetime.signal.addEventListener('abort', () => clearInterval(clockTimer));
 
 /* ---------- 디자인 창 (연필 버튼) ---------- */
 // 도안: 32×32 칸(비즈보드 핀 수와 같음). cells[i] = 팔레트 번호, 255 = 빈 칸
-const DN = BEAD.cells * BEAD.per;
+
+const sampleSize = 32;
 function makeSampleDesign() {
   // 샘플: 딸기. 몸통(빨강 3단계) + 씨(노랑) + 반짝임(흰색) + 꼭지(초록 2단계) + 줄기(갈색)
   const pal = ['#8e1b2a', '#e8394a', '#f47a7e', '#fff1ec', '#f6c94e', '#2f7d3a', '#5cb85c', '#7a5230'];
-  const cells = new Uint8Array(DN * DN).fill(255), cx = 16, top = 9, bot = 29;
+  const cells = new Uint8Array(sampleSize * sampleSize).fill(255), cx = 16, top = 9, bot = 29;
   const hw = y => {
     const t = (y + 0.5 - top) / (bot - top); if (t < 0 || t > 1) return -1;
     const k = (t - 0.3) / (t < 0.3 ? 0.5 : 0.74);                       // 위는 둥근 어깨, 아래는 둥글게 좁아지는 끝
     return 11.4 * Math.sqrt(Math.max(0, 1 - k * k)) + 0.4;
   };
   const body = (x, y) => { const h = hw(y); return h > 0 && Math.abs(x + 0.5 - cx) <= h; };
-  for (let y = 0; y < DN; y++) for (let x = 0; x < DN; x++) {
+  for (let y = 0; y < sampleSize; y++) for (let x = 0; x < sampleSize; x++) {
     if (!body(x, y)) continue;
     const edge = !body(x - 1, y) || !body(x + 1, y) || !body(x, y - 1) || !body(x, y + 1);
     const t = (y + 0.5 - top) / (bot - top), dx = x + 0.5 - cx;
@@ -2659,36 +2714,36 @@ function makeSampleDesign() {
     if (edge) c = 0;
     else if (dx < -hw(y) * 0.42 && t < 0.7) c = 2;
     else if (y % 3 === 1 && (x * 5 + y * 2) % 7 === 0 && !(dx < -hw(y) * 0.42 && t < 0.7)) c = 4;
-    cells[y * DN + x] = c;
+    cells[y * sampleSize + x] = c;
   }
-  for (const [x, y] of [[10, 13], [10, 14], [11, 13]]) cells[y * DN + x] = 3;     // 반짝임
+  for (const [x, y] of [[10, 13], [10, 14], [11, 13]]) cells[y * sampleSize + x] = 3;     // 반짝임
   // 꼭지: 중심에서 아래로 퍼지는 잎 4장 + 위로 짧은 잎 1장
-  const leaf = new Uint8Array(DN * DN);
+  const leaf = new Uint8Array(sampleSize * sampleSize);
   const blade = (ang, len, r0) => {
     const ax = Math.cos(ang * D2R), ay = Math.sin(ang * D2R);
-    for (let y = 0; y < DN; y++) for (let x = 0; x < DN; x++) {
+    for (let y = 0; y < sampleSize; y++) for (let x = 0; x < sampleSize; x++) {
       const px = x + 0.5 - cx, py = y + 0.5 - 9.5, s = clamp(px * ax + py * ay, 0, len);
       const d = Math.hypot(px - ax * s, py - ay * s), r = r0 * (1 - s / len) + 0.55;
-      if (d <= r) leaf[y * DN + x] = 1;
+      if (d <= r) leaf[y * sampleSize + x] = 1;
     }
   };
   blade(160, 7.5, 1.9); blade(122, 6.2, 1.7); blade(58, 6.2, 1.7); blade(20, 7.5, 1.9); blade(-90, 2.5, 1.6);
-  for (let y = 0; y < DN; y++) for (let x = 0; x < DN; x++) {
-    if (!leaf[y * DN + x]) continue;
-    const L = (a, b) => a >= 0 && b >= 0 && a < DN && b < DN && leaf[b * DN + a];
-    cells[y * DN + x] = L(x - 1, y) && L(x + 1, y) && L(x, y - 1) && L(x, y + 1) ? 6 : 5;
+  for (let y = 0; y < sampleSize; y++) for (let x = 0; x < sampleSize; x++) {
+    if (!leaf[y * sampleSize + x]) continue;
+    const L = (a, b) => a >= 0 && b >= 0 && a < sampleSize && b < sampleSize && leaf[b * sampleSize + a];
+    cells[y * sampleSize + x] = L(x - 1, y) && L(x + 1, y) && L(x, y - 1) && L(x, y + 1) ? 6 : 5;
   }
-  for (const [x, y] of [[16, 3], [16, 4], [15, 5], [15, 6], [16, 2]]) cells[y * DN + x] = 7;   // 줄기
+  for (const [x, y] of [[16, 3], [16, 4], [15, 5], [15, 6], [16, 2]]) cells[y * sampleSize + x] = 7;   // 줄기
   return { pal, cells };
 }
 const DSTORE = 'design.sample.v1';
 function loadSample() {
   try {
     const s = JSON.parse(store.get(DSTORE) || 'null');
-    if (s && Array.isArray(s.pal) && typeof s.cells === 'string' && s.cells.length === DN * DN)
-      return { pal: s.pal, cells: Uint8Array.from(s.cells, ch => ch === '.' ? 255 : parseInt(ch, 36)), n: DN };
+    if (s && Array.isArray(s.pal) && typeof s.cells === 'string' && s.cells.length === sampleSize * sampleSize)
+      return { pal: s.pal, cells: Uint8Array.from(s.cells, ch => ch === '.' ? 255 : parseInt(ch, 36)), n: sampleSize };
   } catch {}
-  return Object.assign(makeSampleDesign(), { n: DN });
+  return Object.assign(makeSampleDesign(), { n: sampleSize });
 }
 function saveSample(d) { store.set(DSTORE, JSON.stringify({ pal: d.pal, cells: Array.from(d.cells, v => v === 255 ? '.' : v.toString(36)).join('') })); }
 // 저장된 디자인 목록: 맨 앞은 샘플(딸기, 지울 수 없음), 그 뒤는 업로드해 만든 도안. 지금 고른 도안의 id는 따로 기억
@@ -2696,12 +2751,12 @@ const LSTORE = 'designs.v1', CURSTORE = 'design.current';
 const encCells = cells => Array.from(cells, v => v === 255 ? '.' : v.toString(36)).join('');
 const decCells = s => Uint8Array.from(s, ch => ch === '.' ? 255 : parseInt(ch, 36));
 let designs = [];
-try { const a = JSON.parse(store.get(LSTORE) || '[]'); if (Array.isArray(a)) designs = a.filter(d => d && d.id && Array.isArray(d.pal) && typeof d.cells === 'string' && d.cells.length === (d.n || DN) ** 2); } catch {}
+try { const a = JSON.parse(store.get(LSTORE) || '[]'); if (Array.isArray(a)) designs = a.filter(d => d && d.id && Array.isArray(d.pal) && typeof d.cells === 'string' && d.cells.length === (d.n || 32) ** 2); } catch {}
 let curId = store.get(CURSTORE) || 'sample';
 if (curId !== 'sample' && !designs.some(d => d.id === curId)) curId = 'sample';
 function designById(id) {
   if (id === 'sample') return loadSample();
-  const it = designs.find(d => d.id === id); return it ? { pal: it.pal.slice(), cells: decCells(it.cells), n: it.n || DN } : loadSample();
+  const it = designs.find(d => d.id === id); return it ? { pal: it.pal.slice(), cells: decCells(it.cells), n: it.n || 32 } : loadSample();
 }
 function saveDesigns() {                    // 저장 공간이 모자라면 false
   try { gameStorage.setItem(LSTORE, JSON.stringify(designs)); return true; } catch { return false; }
@@ -2731,7 +2786,7 @@ function drawGrid() {
   dmGrid.style.width = dmGrid.style.height = `${css}px`;
   const S = Math.round(css * dpr);
   if (dmGrid.width !== S) { dmGrid.width = S; dmGrid.height = S; }
-  const G = design.n || DN, g = dmGrid.getContext('2d'), c = S / G;
+  const G = design.n || 32, g = dmGrid.getContext('2d'), c = S / G;
   g.clearRect(0, 0, S, S);
   for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
     const v = design.cells[y * G + x];
@@ -2739,7 +2794,7 @@ function drawGrid() {
     g.fillRect(x * c, y * c, c + 0.5, c + 0.5);
   }
   for (let k = 0; k <= G; k++) {                   // 4칸마다 진한 선, 64칸 도안은 판 이음새(32칸)마다 더 진하게
-    const seam = G > DN && k % DN === 0, strong = k % BEAD.per === 0, lw = seam ? Math.max(2.5, dpr * 2) : strong ? Math.max(1.5, dpr * 1.2) : 1;
+    const seam = G === 64 && k === 32, strong = k % BEAD.per === 0, lw = seam ? Math.max(2.5, dpr * 2) : strong ? Math.max(1.5, dpr * 1.2) : 1;
     const p = clamp(Math.round(k * c) + (strong ? 0 : 0.5), lw / 2, S - lw / 2);      // 바깥 테두리도 캔버스 안에 그려지게
     g.strokeStyle = strong ? 'rgba(47, 38, 32, 0.7)' : 'rgba(47, 38, 32, 0.32)';
     g.lineWidth = lw;
@@ -2748,7 +2803,7 @@ function drawGrid() {
 }
 // 시안: 격자를 조금 멀리서 본 완성 모습 — 흰 보드 위에 구멍 뚫린 둥근 비즈가 놓인 모양
 function drawPreview(cnv = dmPreview, d = design) {
-  const G = d.n || DN, S = cnv.width, g = cnv.getContext('2d'), m = S * 0.06, c = (S - 2 * m) / G;
+  const G = d.n || 32, S = cnv.width, g = cnv.getContext('2d'), m = S * 0.06, c = (S - 2 * m) / G;
   g.clearRect(0, 0, S, S);
   g.fillStyle = '#fbf9f6'; g.beginPath(); g.roundRect(m * 0.5, m * 0.5, S - m, S - m, m * 0.4); g.fill();
   for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
@@ -2862,7 +2917,7 @@ function closeDesign() {
 }
 $('designBtn').addEventListener('click', openDesign);
 $('dmClose').addEventListener('click', closeDesign);
-addEventListener('keydown', e => {                       // Esc: 팝업 → 색 고르기 → 창 순서로 닫음 (방 화면 전환보다 먼저)
+listen(window, 'keydown', e => {                       // Esc: 팝업 → 색 고르기 → 창 순서로 닫음 (방 화면 전환보다 먼저)
   if (e.key !== 'Escape' || dm.dataset.open !== 'true') return;
   e.preventDefault(); e.stopImmediatePropagation();
   if (cvPanel.dataset.open === 'true' || listPanel.dataset.open === 'true') openPanel(null);   // 업로드·목록 패널이 먼저
@@ -2870,19 +2925,20 @@ addEventListener('keydown', e => {                       // Esc: 팝업 → 색 
   else if (activeSw >= 0) setActive(-1);
   else closeDesign();
 }, true);
-new ResizeObserver(() => { if (dm.dataset.open === 'true') drawGrid(); }).observe(dmGrid.parentElement);
+watchSize(() => { if (dm.dataset.open === 'true') drawGrid(); }).observe(dmGrid.parentElement);
 /* ---------- 디자인 목록 · 업로드(이미지 → 도안) · 다듬기(붓·지우개) ---------- */
 const dmName = $('dmName'), listPanel = $('listPanel'), lsGrid = $('lsGrid'), cvPanel = $('cvPanel');
 function saveCurrent() {
   if (curId === 'sample') { saveSample(design); return; }
   const it = designs.find(d => d.id === curId); if (!it) return;
-  it.pal = design.pal.slice(); it.cells = encCells(design.cells); it.n = design.n || DN; saveDesigns();
+  it.pal = design.pal.slice(); it.cells = encCells(design.cells); it.n = design.n || 32; saveDesigns();
 }
 const designName = id => id === 'sample' ? '딸기' : ((designs.find(d => d.id === id) || {}).name || '도안');
 function refreshBeadBar() { if (document.body.dataset.bead === 'on') renderBeadBar(); }
 function setDesign(id, init) {
   curId = id; store.set(CURSTORE, id);
   design = designById(id); tidyPalette(design);
+  dmGrid.setAttribute('aria-label', design.n + '×' + design.n + ' 도안 편집');
   activeSw = -1; origHex = null; edStack.length = 0; updUndo();
   renderPalette(); setActive(-1);
   dmName.textContent = designName(id); dmName.title = dmName.textContent;
@@ -2895,7 +2951,7 @@ function openPanel(p) {
 }
 // 도안에서 칸이 있는 영역 (크기·색 수 표시용)
 function designInfo(d) {
-  const G = d.n || DN; let x0 = G, x1 = -1, y0 = G, y1 = -1, n = 0; const used = new Set();
+  const G = d.n || 32; let x0 = G, x1 = -1, y0 = G, y1 = -1, n = 0; const used = new Set();
   for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) { const v = d.cells[y * G + x]; if (v === 255) continue; n++; used.add(v); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   return { n, colors: used.size, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }
@@ -2928,7 +2984,7 @@ function edUndo() {
 edUndoBtn.addEventListener('click', edUndo);
 dmPicker.addEventListener('click', () => { if (activeSw >= 0 && origHex) { const p = design.pal.slice(); p[activeSw] = origHex; pushUndo(p); } }, true);   // 색 바꾸기도 되돌릴 수 있게
 function cellAt(x, y) {
-  const G = design.n || DN, r = dmGrid.getBoundingClientRect(), cx = Math.floor((x - r.left) / r.width * G), cy = Math.floor((y - r.top) / r.height * G);
+  const G = design.n || 32, r = dmGrid.getBoundingClientRect(), cx = Math.floor((x - r.left) / r.width * G), cy = Math.floor((y - r.top) / r.height * G);
   return cx < 0 || cy < 0 || cx >= G || cy >= G ? -1 : cy * G + cx;
 }
 function paintAt(x, y) {
@@ -2957,14 +3013,14 @@ const endPaint = () => {
   afterEdit();
 };
 dmGrid.addEventListener('pointerup', endPaint); dmGrid.addEventListener('pointercancel', endPaint);
-addEventListener('keydown', e => {           // 디자인 창: Ctrl+Z는 도안 되돌리기
+listen(window, 'keydown', e => {           // 디자인 창: Ctrl+Z는 도안 되돌리기
   if (dm.dataset.open !== 'true' || cvPanel.dataset.open === 'true' || listPanel.dataset.open === 'true') return;
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); edUndo(); }
 });
 
 /* 2) 목록 */
 function drawThumb(cnv, d) {                 // 칸 색 그대로 (빈칸은 옅은 바탕)
-  const G = d.n || DN, S = 192, c = S / G; cnv.width = cnv.height = S;
+  const G = d.n || 32, S = 192, c = S / G; cnv.width = cnv.height = S;
   const g = cnv.getContext('2d'); g.fillStyle = '#f4efe9'; g.fillRect(0, 0, S, S);
   for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) { const v = d.cells[y * G + x]; if (v === 255) continue; g.fillStyle = d.pal[v]; g.fillRect(Math.floor(x * c), Math.floor(y * c), Math.ceil(c), Math.ceil(c)); }
 }
@@ -3137,8 +3193,8 @@ function cleanCells(cells, N, pal) {         // pal: Lab Float32Array
   }
   return out;
 }
-function finishDesign(cells, N, palLab, opt) {   // N×N → 32×32(48·64칸은 64×64) 가운데, 테두리 옵션
-  const DN = N > 32 ? 64 : 32;
+function finishDesign(cells, N, palLab, opt) {
+  const DN = N <= 32 ? 32 : N <= 48 ? 48 : 64;
   let x0 = N, x1 = -1, y0 = N, y1 = -1;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (cells[y * N + x] !== 255) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   const out = new Uint8Array(DN * DN).fill(255), pal = [];
@@ -3191,7 +3247,7 @@ $('dmUpload').addEventListener('click', () => { cvReset(); openPanel(cvPanel); }
 cvPanel.addEventListener('dragover', e => { e.preventDefault(); cvPanel.dataset.drag = 'true'; });
 cvPanel.addEventListener('dragleave', e => { if (!cvPanel.contains(e.relatedTarget)) cvPanel.dataset.drag = 'false'; });
 cvPanel.addEventListener('drop', e => { e.preventDefault(); cvPanel.dataset.drag = 'false'; const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) cvLoad(f); });
-addEventListener('paste', e => {
+listen(window, 'paste', e => {
   if (dm.dataset.open !== 'true' || cvPanel.dataset.open !== 'true') return;
   const it = [...(e.clipboardData ? e.clipboardData.items : [])].find(i => i.type.startsWith('image/'));
   if (it) { e.preventDefault(); cvLoad(it.getAsFile()); }
@@ -3453,7 +3509,7 @@ $('cvSave').addEventListener('click', () => {
   setDesign(id); openPanel(null); cvReset(); beadAnalytics?.milestone?.('bead_02_design_saved');
   dmHint.textContent = '붓·지우개로 칸을 다듬을 수 있어요. 다 되면 시작하기를 눌러 주세요.';
 });
-new ResizeObserver(() => { if (cvPanel.dataset.open === 'true' && CV.src) cvLayout(); }).observe(cvPanel);
+watchSize(() => { if (cvPanel.dataset.open === 'true' && CV.src) cvLayout(); }).observe(cvPanel);
 drawPicker(); setDesign(curId, true);
 
 /* ---------- 비즈 작업: 색 팔레트 바 → 비즈 펜에 비즈 담기 → 펜 조종 ---------- */
@@ -3461,15 +3517,24 @@ drawPicker(); setDesign(curId, true);
 const PEGS = (() => { const { S, border, t, feet } = BEAD, pitch = (S - 2 * border) / DN;
   return { pitch, x0: -(S - 2 * border) / 2 + pitch / 2, z0: BEAD.z - (S - 2 * border) / 2 + pitch / 2, top: MAT.t + feet + t + 0.004 }; })();
 // 색 안내는 돌기의 표면을 감싸고, 바닥에 닿는 얇은 테두리로 명암을 구분한다.
-const hintMat = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0, depthWrite: false,
+const hintMat = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0, depthWrite: true,
   roughness: 0.52, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-const guidePeg = beadBoard.userData.pegs.geometry.clone().scale(1.16, 1.012, 1.16);
+const guidePeg = beadBoard.userData.pegs.geometry.clone().scale(1.04, 1.04, 1.04);
 const hints = new THREE.InstancedMesh(guidePeg, hintMat, DN * DN);
-const guideRim = new THREE.RingGeometry(0.0025, PEGS.pitch * .29, 28).rotateX(-Math.PI / 2).translate(0, .00012, 0);
-const rimMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
-const hintRims = new THREE.InstancedMesh(guideRim, rimMat, DN * DN);
-hintRims.instanceMatrix = hints.instanceMatrix;
-for (const mesh of [hints, hintRims]) {
+const glowCanvas = document.createElement('canvas');
+glowCanvas.width = glowCanvas.height = 64;
+const glowCtx = glowCanvas.getContext('2d');
+const glowGrad = glowCtx.createRadialGradient(32,32,0,32,32,32);
+glowGrad.addColorStop(0,'#ffffff00');
+glowGrad.addColorStop(.39,'#ffffff00');
+glowGrad.addColorStop(.53,'#ffffffba');
+glowGrad.addColorStop(1,'#ffffff00');
+glowCtx.fillStyle = glowGrad;
+glowCtx.fillRect(0,0,64,64);
+const glowMat = new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(glowCanvas), transparent:true, depthWrite:false, toneMapped:false});
+const hintGlow = new THREE.InstancedMesh(new THREE.PlaneGeometry(PEGS.pitch*1.08,PEGS.pitch*1.08).rotateX(-Math.PI/2).translate(0,.00009,0), glowMat, DN*DN);
+hintGlow.instanceMatrix = hints.instanceMatrix;
+for (const mesh of [hints, hintGlow]) {
   mesh.count = 0; mesh.renderOrder = 1; mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh);
 }
 let hintAmt = 0, hintTarget = 0, hintsDirty = false;
@@ -3479,15 +3544,22 @@ function updateHintCells(idx) {
     if (design.cells[i] !== idx || placed.col[i]) continue;
     hints.setMatrixAt(k++, m.makeTranslation(PEGS.x0 + i % DN * PEGS.pitch, BOARD_TOP, PEGS.z0 + Math.floor(i / DN) * PEGS.pitch));
   }
-  hints.count = hintRims.count = k; hints.instanceMatrix.needsUpdate = true; hintsDirty = false;
+  hintGlow.count = hints.count = k; hints.instanceMatrix.needsUpdate = true; hintsDirty = false;
 }
 function showHints(idx) {
-  if ((design.n || DN) > DN) return;
+  if ((design.n || 32) !== DN) return;
   updateHintCells(idx);
   const c = hintMat.color.set(design.pal[idx]);
   const luminance = .2126 * c.r + .7152 * c.g + .0722 * c.b;
-  rimMat.color.setHex(luminance < .19 ? 0xf4dec0 : 0x776a5a);
-  hintMat.emissive.copy(c); hintMat.emissiveIntensity = .20; hintTarget = 1;
+  glowMat.color.copy(c);
+  if (luminance > .42) glowMat.color.multiplyScalar(.36);
+  else glowMat.color.lerp(new THREE.Color(0xffffff), .12);
+  hintGlow.renderOrder = 2;
+  const {h, s: saturation, l: lightness} = c.getHSL({}, THREE.SRGBColorSpace);
+  const paleNeutral = lightness >= .78 && (saturation <= .16 || lightness >= .94);
+  const beige = h >= .055 && h <= .155 && lightness >= .62 && saturation <= .78;
+  hintMat.emissive.copy(c);
+  hintMat.emissiveIntensity = paleNeutral || beige ? .62 : .26; hintTarget = 1;
 }
 
 // 2) 펜 안의 비즈 (한 번에 23개: 15개는 몸통 심에 꿰어 팁부터 쌓이고, 8개는 머리(통)에 남아 있다가 몸통이 비면 흔들어 채움)
@@ -3615,7 +3687,24 @@ const _q2 = new THREE.Quaternion(), _p2 = new THREE.Vector3(), _rot = new THREE.
 function setPose(p, q) {
   pen.position.copy(p);
   pen.quaternion.copy(q);
-  clearDeskProps(pen);
+  if (p !== tipNow || pegUnder(p) < 0) {
+    clearDeskProps(pen);
+    return;
+  }
+  // Test the inclined barrel at its actual height above each prop.
+  if (!deskClearance(pen, deskBounds(pen, movingBounds), false)) return;
+  const box = localDeskBounds.get(pen);
+  pen.updateMatrix();
+  const step = (box.max.y - box.min.y) / 20;
+  let lift = 0;
+  for (let i = 0; i < 20; i++) {
+    movingBounds.copy(box);
+    movingBounds.min.y = box.min.y + i * step;
+    movingBounds.max.y = movingBounds.min.y + step;
+    movingBounds.applyMatrix4(pen.matrix);
+    lift = Math.max(lift, deskClearance(pen, movingBounds, false));
+  }
+  pen.position.y += lift;
 }
 function shakeWave(t, hz, dt, strength) {
   // Each take builds to its loudest collisions about 25 ms into the stroke.
@@ -3775,8 +3864,53 @@ function deselectBead() {
   putDown(); needRender = true;
 }
 function startBeadWork() {                 // 디자인 창의 '시작하기'
-  if ((design.n || DN) > DN) {               // 48·64칸 도안: 판 4장을 이어 붙이는 다음 단계에서
-    dmHint.textContent = '48·64칸 도안은 판 4장을 이어 붙이는 다음 업데이트부터 놓을 수 있어요.'; return;
+  const size = design.n || 32;
+  if (size !== 32 && size !== 48) {
+    dmHint.textContent = '32×32 또는 48×48 시안을 선택해 주세요.';
+    return;
+  }
+  if (size !== DN) {
+    try {
+      const key = workKey('studio.work', size);
+      const saved = gameStorage.getItem(key);
+      if (!saved || saved === 'null') {
+        gameStorage.setItem(key, JSON.stringify({ started: new Date().toISOString(), stage: 'bead' }));
+      }
+      gameStorage.setItem(CURSTORE, curId);
+      gameStorage.setItem(boardSizeKey, String(size));
+
+    } catch {
+      dmHint.textContent = '저장 공간을 확인한 뒤 다시 시도해 주세요.';
+      return;
+    }
+    closeDesign();
+    endStrip();
+    if (heatDirty) saveHeat();
+    lifetime.abort();
+    const resources = new Set();
+    scene.traverse(obj => {
+      if (obj.geometry) resources.add(obj.geometry);
+      if (obj.isInstancedMesh) resources.add(obj);
+      if (obj.shadow) resources.add(obj.shadow);
+      for (const mat of [obj.material].flat()) {
+        if (!mat) continue;
+        resources.add(mat);
+        for (const value of Object.values(mat)) if (value?.isTexture) resources.add(value);
+      }
+    });
+    for (const item of resources) item.dispose?.();
+    for (const pass of composer.passes) pass.dispose?.();
+    composer.dispose();
+    renderer.renderLists.dispose();
+    roots.forEach((el,i) => {
+      const next = templates[i].cloneNode(true);
+      el.replaceWith(next);
+      roots[i] = next;
+    });
+    for (const key of Object.keys(document.body.dataset)) delete document.body.dataset[key];
+    Object.assign(document.body.dataset, initialData);
+    mountWorkshop(DN === 32 && size === 48);
+    return;
   }
   closeDesign();
   if (document.body.dataset.bead === 'on') { renderBeadBar(); return; }
@@ -3788,11 +3922,11 @@ function startBeadWork() {                 // 디자인 창의 '시작하기'
 }
 $('dmStart').addEventListener('click', startBeadWork);
 $('designBtn').addEventListener('click', deselectBead);
-renderer.domElement.addEventListener('pointermove', e => {
+listen(renderer.domElement, 'pointermove', e => {
   lastPtr.x = e.clientX; lastPtr.y = e.clientY;
   if (penMode !== 'rest' && penSel >= 0) renderer.domElement.style.cursor = 'none';   // 펜 팁이 커서 역할
 });
-addEventListener('keydown', e => {          // Esc: 고른 색을 풀고 펜을 내려놓음 (디자인 창이 열려 있으면 창이 먼저)
+listen(window, 'keydown', e => {          // Esc: 고른 색을 풀고 펜을 내려놓음 (디자인 창이 열려 있으면 창이 먼저)
   if (e.key !== 'Escape' || dm.dataset.open === 'true' || penSel < 0 || magMode) return;   // 확대·돋보기 중이면 그쪽이 먼저
   e.preventDefault(); e.stopImmediatePropagation(); deselectBead();
 }, true);
@@ -3914,7 +4048,7 @@ function sweepTo(idx) {
   }
   lastPeg = idx;
 }
-renderer.domElement.addEventListener('pointerdown', e => {
+listen(renderer.domElement, 'pointerdown', e => {
   if (e.button !== 0) return;
   if (magMode === 'pick') { enterZoom(); return; }
   if (!document.body.hasAttribute('data-tweezers') && view.t === 1 && view.target === 1 && document.body.dataset.bead === 'on' && workStage === 'bead' && finale === 'none' && hitTest(e, tweezerHit)) {
@@ -3932,9 +4066,9 @@ renderer.domElement.addEventListener('pointerdown', e => {
   sweepTo(pegUnder(tipNow));
 });
 const stopPress = () => { pressing = false; lastPeg = -1; };
-renderer.domElement.addEventListener('pointerup', stopPress);
-renderer.domElement.addEventListener('pointercancel', stopPress);
-addEventListener('blur', stopPress);
+listen(renderer.domElement, 'pointerup', stopPress);
+listen(renderer.domElement, 'pointercancel', stopPress);
+listen(window, 'blur', stopPress);
 // 되돌리기: 마지막에 놓은 비즈가 돌기에서 쏙 뽑히며 서서히 사라짐
 const ghosts = [];
 // 집게 끝이 로컬 원점이다. 책상 위에서는 손잡이 쪽이 펜과 나란히 놓인다.
@@ -3949,7 +4083,7 @@ for (const side of [-1, 1]) {
   const limb = new THREE.Mesh(slab(arm, 0.0024, 0.0004), tweezerSteel);
   limb.castShadow = limb.receiveShadow = true; tweezers.add(limb);
 }
-const tweezerRest = new THREE.Vector3(0.309, 0.001, 0.625);
+const tweezerRest = new THREE.Vector3(0.309 * layoutScale, 0.001, deskZ(0.625));
 tweezers.position.copy(tweezerRest); tweezers.rotation.y = -0.23; scene.add(tweezers);
 const tweezerHit = new THREE.Mesh(new THREE.BoxGeometry(0.145,0.016,0.026), new THREE.MeshBasicMaterial());
 tweezerHit.position.x = 0.066; tweezerHit.visible = false; tweezers.add(tweezerHit);
@@ -4047,7 +4181,7 @@ function drawBeadPreview() {
 }
 drawBeadPreview();
 btUndo.addEventListener('click', () => (workStage === 'tape' ? undoTape() : workStage === 'bead' ? undoBead() : 0));
-addEventListener('keydown', e => {
+listen(window, 'keydown', e => {
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && document.body.dataset.bead === 'on' && view.target === 1 && dm.dataset.open !== 'true') { e.preventDefault(); if (workStage === 'tape') undoTape(); else if (workStage === 'bead') undoBead(); }
 });
 // 돋보기: 누르면 보드 위에 큰 칸 3×3(12×12 돌기) 노란 윤곽이 커서를 따라 칸에 맞춰 움직이고, 클릭하면 그 영역으로 확대
@@ -4108,15 +4242,41 @@ btZoom.addEventListener('click', () => { const open = zoomWrap.dataset.open !== 
   });
 }
 let ptrOnCanvas = false;
-renderer.domElement.addEventListener('pointerenter', () => { ptrOnCanvas = true; });
-renderer.domElement.addEventListener('pointermove', () => { ptrOnCanvas = true; });
-renderer.domElement.addEventListener('pointerleave', () => { ptrOnCanvas = false; });
+listen(renderer.domElement, 'pointerenter', () => { ptrOnCanvas = true; });
+listen(renderer.domElement, 'pointermove', () => { ptrOnCanvas = true; });
+listen(renderer.domElement, 'pointerleave', () => { ptrOnCanvas = false; });
 const ZEDGE = 70;                            // 화면 가장자리에서 이만큼(px) 안쪽부터 움직이기 시작
+const panKeys = new Set();
+function canMoveBoard() {
+  return view.t === 1 && view.target === 1 && !wallV.t && !wallV.target &&
+    dm.dataset.open !== 'true' && !document.body.inert && !document.querySelector('dialog[open]') &&
+    finale === 'none' && !demoMode && magMode !== 'pick';
+}
+listen(window, 'keydown', e => {
+  if (!/^Key[WASD]$/.test(e.code) || e.ctrlKey || e.altKey || e.metaKey ||
+      e.target.isContentEditable || e.target.matches?.('input:not([type=range]),textarea,select') || !canMoveBoard()) return;
+  e.preventDefault();
+  panKeys.add(e.code);
+});
+listen(window, 'keyup', e => panKeys.delete(e.code));
+listen(window, 'blur', () => panKeys.clear());
 function updateCloseZoom(dt) {
+  if (panKeys.size && !canMoveBoard()) panKeys.clear();
+  const dx = +panKeys.has('KeyD') - panKeys.has('KeyA');
+  const dz = +panKeys.has('KeyS') - panKeys.has('KeyW');
+  const len = Math.hypot(dx,dz);
+  if (len && zoomV.t === 1 && zoomV.target === 1) {
+    const speed = PEGS.pitch * 10 * dt / len;
+    const margin = (DN - MAG.n) * PEGS.pitch / 2;
+    zoomV.center.x = clamp(zoomV.center.x + dx * speed, PEGS.x0 + (MAG.n-1)*PEGS.pitch/2, PEGS.x0 + (MAG.n-1)*PEGS.pitch/2 + 2*margin);
+    zoomV.center.z = clamp(zoomV.center.z + dz * speed, PEGS.z0 + (MAG.n-1)*PEGS.pitch/2, PEGS.z0 + (MAG.n-1)*PEGS.pitch/2 + 2*margin);
+    placeCamera();
+    return true;
+  }
   let moved = false;
   if (CZ.z !== CZ.zt) { CZ.z += (CZ.zt - CZ.z) * (1 - Math.exp(-dt * 9)); if (Math.abs(CZ.z - CZ.zt) < 1e-4) CZ.z = CZ.zt; moved = true; }
   // 옮길 수 있는 범위: 확대한 만큼만 (보드 밖으로 너무 나가지 않게). 100% 이하에서는 가운데로 돌아옴
-  const lim = Math.max(0, (BEAD.S / 2 + 0.03) * (1 - 1 / CZ.z));
+  const lim = BEAD.S * .5;
   let vx = 0, vz = 0;
   const canPan = CZ.z > 1.001 && view.t === 1 && view.target === 1 && wallV.t === 0 && zoomV.t === 0 && !magMode && ptrOnCanvas && lastPtr.x !== null
     && dm.dataset.open !== 'true' && (finale === 'none' || finale === 'done');
@@ -4125,14 +4285,27 @@ function updateCloseZoom(dt) {
     const push = d => d < ZEDGE ? (1 - d / ZEDGE) ** 2 : 0;
     vx = push(W - ex0) - push(ex0); vz = push(H - ey0) - push(ey0);      // 화면 아래 = 보드 앞쪽(+z)
   }
+  if (len && !zoomV.t && !zoomV.target) { vx = dx / len; vz = dz / len; }
   const sp = 0.32 / CZ.z;                    // 초당 최대 32cm(배율이 클수록 천천히)
   const nx = clamp(CZ.pan.x + vx * sp * dt, -lim, lim), nz = clamp(CZ.pan.z + vz * sp * dt, -lim, lim);
   if (nx !== CZ.pan.x || nz !== CZ.pan.z) { CZ.pan.x = nx; CZ.pan.z = nz; moved = true; }
   if (moved) placeCamera();
   return moved;
 }
-function resetCloseZoom() { setZoomPct(100); setZoomOpen(false); }   // 옮겨 간 화면은 배율이 100%로 돌아오는 동안 함께 가운데로
-function enterZoom() { magTarget(); magCenter(zoomV.center); setMag('zoom'); zoomV.target = 1; }
+function resetCloseZoom() { panKeys.clear(); CZ.pan.set(0,0,0); setZoomPct(100); setZoomOpen(false); }   // 옮겨 간 화면은 배율이 100%로 돌아오는 동안 함께 가운데로
+const magRange = $('magRange');
+function setMagScale(value) {
+  magRange.value = value;
+  zoomV.scale = magRange.valueAsNumber / 100;
+  $('magValue').textContent = magRange.value + '%';
+  magRange.setAttribute('aria-valuetext', magRange.value + '%');
+  placeCamera();
+  needRender = true;
+}
+magRange.addEventListener('input', () => setMagScale(magRange.value));
+$('magMinus').addEventListener('click', () => setMagScale(magRange.valueAsNumber - 5));
+$('magScale').addEventListener('pointerdown', e => e.stopPropagation());
+function enterZoom() { setMagScale(100); magTarget(); magCenter(zoomV.center); setMag('zoom'); zoomV.target = 1; }
 function exitZoom() { zoomV.target = 0; setMag(''); }
 function updateMag(dt, t) {
   const want = magMode === 'pick' ? 1 : 0;
@@ -4143,9 +4316,9 @@ function updateMag(dt, t) {
   magU.uAmt.value = MAG.amt; magU.uTime.value = t / 1000; magGlow.visible = MAG.amt > 0;
   return true;
 }
-renderer.domElement.addEventListener('pointermove', () => { if (magMode === 'pick') renderer.domElement.style.cursor = 'crosshair'; });
+listen(renderer.domElement, 'pointermove', () => { if (magMode === 'pick') renderer.domElement.style.cursor = 'crosshair'; });
 // Esc 순서: 확대 화면 → 돋보기 고르기 → (색 선택 풀기는 아래 기존 처리)
-addEventListener('keydown', e => {
+listen(window, 'keydown', e => {
   if (e.key !== 'Escape' || dm.dataset.open === 'true' || !magMode) return;
   e.preventDefault(); e.stopImmediatePropagation();
   if (magMode === 'zoom') exitZoom(); else setMag('');
@@ -4158,7 +4331,8 @@ let workStage = 'bead';
 const TP = { w: tapeRoll.userData.H, R: tapeRoll.userData.R, step: 0.002, rMin: 0.012, hover: 0.016, base: 0.0007, layer: 0.00045 };
 const tapeRest = { p: tapeRoll.position.clone(), q: tapeRoll.quaternion.clone() };
 // 1) 테이프가 얹히는 높이: 책상 0 · 보드판 · 돌기 윗면 · 꽂힌 비즈 윗면 → 주변 최댓값 후 부드럽게 (위에 얹히고 가장자리는 완만하게 내려감)
-const HG = { x0: -0.32, z0: 0.04, n: 320, d: 0.002, h: null, t: new Float32Array(320 * 320) };
+const gridWidth = 320 * layoutScale;
+const HG = { x0: -.32 * layoutScale, z0: deskZ(.04), n: gridWidth, d: .002, h: null, t: new Float32Array(gridWidth ** 2) };
 function buildHeightGrid() {
   const n = HG.n, a = new Float32Array(n * n), half = BEAD.S / 2, inner = half - BEAD.border, beadTop = BOARD_TOP + PEGS.pitch * 0.8;
   // 보드 둘레의 도톰한 흰 테두리(판보다 2mm 높음)와 옆·위 연결 돌기도 테이프 밑에 들어가야 뚫고 나오지 않음
@@ -4288,7 +4462,7 @@ function setStripMeshes(st, layer, done) {
   }
 }
 const TSTORE = 'tape.strips.v1';
-function saveStrips() { store.set(TSTORE, JSON.stringify(strips.map(st => ({ seed: st.seed, p: st.pts.flat().map(v => +v.toFixed(4)) })))); }
+function saveStrips() { store.set(TSTORE, JSON.stringify(strips.map(st => ({ seed: st.seed, boardZ: BEAD.z, p: st.pts.flat().map(v => +v.toFixed(4)) })))); }
 function rebuildStrips() { HG.t.fill(0); strips.forEach((st, i) => { setStripMeshes(st, i, true); splatStrip(st); }); }
 buildHeightGrid();
 (function loadStrips() {
@@ -4297,7 +4471,7 @@ buildHeightGrid();
     if (!Array.isArray(arr)) return;
     for (const o of arr) {
       if (!o || !Array.isArray(o.p) || o.p.length < 4 || !o.p.every(Number.isFinite)) continue;
-      const pts = []; for (let i = 0; i + 1 < o.p.length; i += 2) pts.push([o.p[i], o.p[i + 1]]);
+      const pts = []; for (let i = 0; i + 1 < o.p.length; i += 2) pts.push([o.p[i], o.p[i + 1] + (BEAD.z - (o.boardZ ?? .36))]);
       strips.push({ pts, seed: o.seed | 0 });
     }
     rebuildStrips();
@@ -4455,12 +4629,12 @@ const rollHit = new THREE.Mesh(new THREE.CylinderGeometry(TP.R + 0.004, TP.R + 0
 rollHit.position.copy(tapeRest.p); rollHit.visible = false; rollHit.updateMatrixWorld(); scene.add(rollHit);
 const overRoll = e => { ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.intersectObject(rollHit, false).length > 0; };
 const tapeActive = () => workStage === 'tape' && view.target === 1 && view.t === 1 && dm.dataset.open !== 'true';
-renderer.domElement.addEventListener('pointermove', e => {
+listen(renderer.domElement, 'pointermove', e => {
   if (!tapeActive() || magMode === 'pick') { rollHover = false; return; }
   if (tapeMode === 'rest') { rollHover = overRoll(e); renderer.domElement.style.cursor = rollHover ? 'pointer' : ''; }
   else renderer.domElement.style.cursor = 'crosshair';
 });
-renderer.domElement.addEventListener('pointerdown', e => {
+listen(renderer.domElement, 'pointerdown', e => {
   if (e.button !== 0 || !tapeActive() || magMode === 'pick') return;
   if (tapeMode === 'rest') { if (overRoll(e)) pickUpTape(); return; }
   if (tapeMode === 'held') {
@@ -4469,10 +4643,10 @@ renderer.domElement.addEventListener('pointerdown', e => {
     beginStrip();
   }
 });
-renderer.domElement.addEventListener('pointerup', endStrip);
-renderer.domElement.addEventListener('pointercancel', endStrip);
-addEventListener('blur', endStrip);
-addEventListener('keydown', e => {          // Esc: 든 테이프를 제자리에 내려놓음 (확대·돋보기 중이면 그쪽이 먼저)
+listen(renderer.domElement, 'pointerup', endStrip);
+listen(renderer.domElement, 'pointercancel', endStrip);
+listen(window, 'blur', endStrip);
+listen(window, 'keydown', e => {          // Esc: 든 테이프를 제자리에 내려놓음 (확대·돋보기 중이면 그쪽이 먼저)
   if (e.key !== 'Escape' || dm.dataset.open === 'true' || magMode || tapeMode === 'rest') return;
   e.preventDefault(); e.stopImmediatePropagation(); putDownTape();
 }, true);
@@ -4686,12 +4860,12 @@ function finishIron() {                      // 완성: 다리미를 내려놓�
 }
 const ironActive = () => workStage === 'iron' && finale === 'none' && view.target === 1 && view.t === 1 && dm.dataset.open !== 'true';
 const overIron = e => { ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.intersectObject(iron, true).length > 0; };
-renderer.domElement.addEventListener('pointermove', e => {
+listen(renderer.domElement, 'pointermove', e => {
   if (!ironActive() || magMode === 'pick') { ironHover = false; return; }
   if (ironMode === 'rest') { ironHover = overIron(e); renderer.domElement.style.cursor = ironHover ? 'pointer' : ''; }
   else renderer.domElement.style.cursor = 'crosshair';
 });
-renderer.domElement.addEventListener('pointerdown', e => {
+listen(renderer.domElement, 'pointerdown', e => {
   if (e.button !== 0 || !ironActive() || magMode === 'pick') return;
   if (ironMode === 'rest') { if (overIron(e)) pickUpIron(); return; }
   if (ironMode === 'held') {
@@ -4705,10 +4879,10 @@ function ironRelease() {
   workshopAudio.setSteam(false);
   if (heatDirty) { saveHeat(); heatDirty = false; }
 }
-renderer.domElement.addEventListener('pointerup', ironRelease);
-renderer.domElement.addEventListener('pointercancel', ironRelease);
-addEventListener('blur', ironRelease);
-addEventListener('keydown', e => {          // Esc: 든 다리미를 제자리에 (확대·돋보기 중이면 그쪽이 먼저)
+listen(renderer.domElement, 'pointerup', ironRelease);
+listen(renderer.domElement, 'pointercancel', ironRelease);
+listen(window, 'blur', ironRelease);
+listen(window, 'keydown', e => {          // Esc: 든 다리미를 제자리에 (확대·돋보기 중이면 그쪽이 먼저)
   if (e.key !== 'Escape' || dm.dataset.open === 'true' || magMode || ironMode === 'rest') return;
   e.preventDefault(); e.stopImmediatePropagation(); putDownIron();
 }, true);
@@ -4925,15 +5099,20 @@ const pieceMat = new THREE.MeshStandardMaterial({ ...fusedPlastic, emissive: 0xf
 addPeel(pieceMat, 'bead');
 let piece = null;
 // 놓은 돌기 번호(idxs)와 색(cols)으로 녹아 붙은 판을 만든다. offs = 벽에 붙였을 때의 (가로, 세로) 자리 [x, y, x, y…]
-function makePiece(idxs, cols, mat) {
+function makePiece(idxs, cols, mat, size = DN) {
+  const origin = -(size - 1) * PEGS.pitch / 2;
+  function piecePosition(idx, out) {
+    return out.set(origin + idx % size * PEGS.pitch, BOARD_TOP,
+      BEAD.z + origin + Math.floor(idx / size) * PEGS.pitch);
+  }
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
-  for (const idx of idxs) { pegPos(idx, _dp); x0 = Math.min(x0, _dp.x); x1 = Math.max(x1, _dp.x); z0 = Math.min(z0, _dp.z); z1 = Math.max(z1, _dp.z); }
+  for (const idx of idxs) { piecePosition(idx, _dp); x0 = Math.min(x0, _dp.x); x1 = Math.max(x1, _dp.x); z0 = Math.min(z0, _dp.z); z1 = Math.max(z1, _dp.z); }
   const C = new THREE.Vector3((x0 + x1) / 2, BOARD_TOP, (z0 + z1) / 2);
   const mesh = new THREE.InstancedMesh(fusedGeo, mat, idxs.length), offs = [];
-  idxs.forEach((idx, k) => { pegPos(idx, _dp); const dx = _dp.x - C.x, dz = _dp.z - C.z; offs.push(dx, -dz); mesh.setMatrixAt(k, _dm.makeTranslation(dx, 0, dz)); mesh.setColorAt(k, _dc.set(cols[k])); });
+  idxs.forEach((idx, k) => { piecePosition(idx, _dp); const dx = _dp.x - C.x, dz = _dp.z - C.z; offs.push(dx, -dz); mesh.setMatrixAt(k, _dm.makeTranslation(dx, 0, dz)); mesh.setColorAt(k, _dc.set(cols[k])); });
   mesh.frustumCulled = false; mesh.receiveShadow = true;
   const grp = new THREE.Group(); grp.position.copy(C); grp.add(mesh);
-  return { grp, mesh, C, size: Math.max(x1 - x0, z1 - z0) + PEGS.pitch, w: x1 - x0 + PEGS.pitch, h: z1 - z0 + PEGS.pitch, offs, idx: idxs.slice(), col: cols.slice() };
+  return { n: size, grp, mesh, C, size: Math.max(x1 - x0, z1 - z0) + PEGS.pitch, w: x1 - x0 + PEGS.pitch, h: z1 - z0 + PEGS.pitch, offs, idx: idxs.slice(), col: cols.slice() };
 }
 function buildPiece() {
   if (piece) { scene.remove(piece.grp); piece.mesh.dispose(); piece = null; }
@@ -5034,7 +5213,7 @@ function startLift() {                      // 비즈판 가운데가 원래 자
   fin.sheet.updateMatrixWorld(true); piece.grp.getWorldPosition(_fa);
   fin.from = fin.sheet.position.clone();
   fin.to = fin.from.clone().add(new THREE.Vector3(piece.C.x - _fa.x, 0.1 - _fa.y, piece.C.z - _fa.z));
-  if (workRecord) { workRecord.lift = { p: fin.sheet.position.toArray(), q: fin.sheet.quaternion.toArray() }; saveRecord(); }
+  if (workRecord) { workRecord.lift = { boardZ: BEAD.z, p: fin.sheet.position.toArray(), q: fin.sheet.quaternion.toArray() }; saveRecord(); }
   fin.t = 0; setFinale('lift');
 }
 function startPeel2(G) {
@@ -5117,7 +5296,7 @@ function onSheet() {                         // 커서가 떠 있는 테이프·
   return Math.abs(_fb.x - piece.C.x) < hx && Math.abs(_fb.z - piece.C.z) < hz ? _fh.clone() : null;
 }
 const finActive = () => view.target === 1 && view.t === 1 && dm.dataset.open !== 'true' && !magMode;
-renderer.domElement.addEventListener('pointermove', e => {
+listen(renderer.domElement, 'pointermove', e => {
   if (!finActive() || finale === 'none' || finale === 'done' || finale === 'exhibit') return;
   if (fin.drag || fin.rot || fin.rotS) { renderer.domElement.style.cursor = 'grabbing'; return; }
   let rotHere = false;
@@ -5126,7 +5305,7 @@ renderer.domElement.addEventListener('pointermove', e => {
   else fin.hover = finale === 'final';
   renderer.domElement.style.cursor = fin.hover ? 'grab' : rotHere ? ROT_CURSOR : '';
 });
-renderer.domElement.addEventListener('pointerdown', e => {
+listen(renderer.domElement, 'pointerdown', e => {
   if (e.button !== 0 || !finActive()) return;
   lastPtr.x = e.clientX; lastPtr.y = e.clientY;
   let G = null;
@@ -5150,10 +5329,10 @@ const finRelease = () => {
   if (finale === 'peel2') fin.target = fin.a > Math.PI / 2 ? Math.PI : 0;
   renderer.domElement.style.cursor = '';
 };
-renderer.domElement.addEventListener('pointerup', finRelease);
-renderer.domElement.addEventListener('pointercancel', finRelease);
-addEventListener('blur', finRelease);
-addEventListener('keydown', e => {          // 완성 화면: Esc로 닫음 / 뜯는 중·움직이는 중에는 Esc를 막음
+listen(renderer.domElement, 'pointerup', finRelease);
+listen(renderer.domElement, 'pointercancel', finRelease);
+listen(window, 'blur', finRelease);
+listen(window, 'keydown', e => {          // 완성 화면: Esc로 닫음 / 뜯는 중·움직이는 중에는 Esc를 막음
   if (e.key !== 'Escape' || dm.dataset.open === 'true') return;
   if (finale === 'final') { e.preventDefault(); e.stopImmediatePropagation(); exitFinal(); }
   else if (['peel1', 'lift', 'peel2', 'fly', 'back'].includes(finale)) { e.preventDefault(); e.stopImmediatePropagation(); }
@@ -5320,7 +5499,7 @@ function stickAt(pc, sh, x, y) {             // 판에 평평하게 붙은 모�
 }
 function saveWall(pieces = wallPieces) {
   return store.set(EXSTORE, JSON.stringify(pieces.map(w => ({
-    x: +w.x.toFixed(4), y: +w.y.toFixed(4), idx: w.idx, col: w.col, started: w.started, finished: w.finished,
+    x: +w.x.toFixed(4), y: +w.y.toFixed(4), n: w.n || 32, idx: w.idx, col: w.col, started: w.started, finished: w.finished,
   }))));
 }
 function wallHash() {                        // 이미 붙인 비즈 자리 (겹침 검사용 칸 나눔)
@@ -5417,7 +5596,7 @@ $('resetWorkBtn').addEventListener('click', () => {
 });
 exhibitBtn.addEventListener('click', startExhibit);
 $('exPlace').addEventListener('click', placeOnWall);
-renderer.domElement.addEventListener('pointerdown', e => {
+listen(renderer.domElement, 'pointerdown', e => {
   if (e.button !== 0 || (ex.mode !== 'hold' && ex.mode !== 'pending')) return;
   lastPtr.x = e.clientX; lastPtr.y = e.clientY;
   if (!wallCursor(_eg)) return;
@@ -5425,7 +5604,7 @@ renderer.domElement.addEventListener('pointerdown', e => {
   ex.goal.set(_eg.x, _eg.y);
   if (ex.mode === 'hold') setEx('pending'); else positionPop();
 });
-addEventListener('keydown', e => {           // Esc: 팝업이 떠 있으면 다시 들기 → 들고 있으면 책상으로. 움직이는 중에는 막음
+listen(window, 'keydown', e => {           // Esc: 팝업이 떠 있으면 다시 들기 → 들고 있으면 책상으로. 움직이는 중에는 막음
   if (e.key !== 'Escape' || ex.mode === 'none' || dm.dataset.open === 'true') return;
   e.preventDefault(); e.stopImmediatePropagation();
   if (ex.mode === 'pending') setEx('hold');
@@ -5525,22 +5704,22 @@ function galleryBack() {
   needRender = true;
 }
 $('galleryBack').addEventListener('click', galleryBack);
-addEventListener('keydown', e => {
+listen(window, 'keydown', e => {
   if (e.key === 'Escape' && gallery.open && !galleryDiscard.open) { e.preventDefault(); e.stopImmediatePropagation(); galleryBack(); }
 }, true);
-renderer.domElement.addEventListener('pointerdown', e => {
+listen(renderer.domElement, 'pointerdown', e => {
   if (!gallery.selected || gallery.returning || gallery.progress < 1 || e.button !== 0) return;
   gallery.pointer = e.pointerId; gallery.x = e.clientX; gallery.y = e.clientY;
   renderer.domElement.setPointerCapture(e.pointerId);
 });
-renderer.domElement.addEventListener('pointermove', e => {
+listen(renderer.domElement, 'pointermove', e => {
   if (!gallery.open) return;
   renderer.domElement.style.cursor = gallery.selected ? 'grab' : 'pointer';
   if (gallery.pointer !== e.pointerId) return;
   gallery.yaw += (e.clientX - gallery.x) * 0.012; gallery.pitch += (e.clientY - gallery.y) * 0.012;
   gallery.x = e.clientX; gallery.y = e.clientY; needRender = true;
 });
-renderer.domElement.addEventListener('lostpointercapture', () => { gallery.pointer = null; });
+listen(renderer.domElement, 'lostpointercapture', () => { gallery.pointer = null; });
 function updateGallery(dt) {
   const w = gallery.selected;
   if (!w) return false;
@@ -5629,8 +5808,14 @@ function updateExhibit(dt, t) {
     if (u >= 1) {
       sound('wood', .88);
       stickAt(pc, ex.sh, ex.cur.x, ex.cur.y);
-      wallPieces.push({ grp: pc.grp, mesh: pc.mesh, sh: ex.sh, x: ex.cur.x, y: ex.cur.y, idx: pc.idx, col: pc.col, offs: pc.offs, started: workRecord?.started, finished: workRecord?.finished });
-      saveWall();
+      wallPieces.push({ grp: pc.grp, mesh: pc.mesh, sh: ex.sh, x: ex.cur.x, y: ex.cur.y, n: pc.n, idx: pc.idx, col: pc.col, offs: pc.offs, started: workRecord?.started, finished: workRecord?.finished });
+      if (!saveWall()) {
+        wallPieces.pop();
+        pc.mesh.material = pieceMat;
+        setEx('hold');
+        window.alert('전시 저장 공간이 부족해요. 작업을 보관했으니 공간을 확보하고 다시 시도해 주세요.');
+        return true;
+      }
       if (workRecord) { workRecord.archived = true; saveRecord(); } beadAnalytics?.milestone?.('bead_07_exhibit');
       sky.shadow.needsUpdate = true; lamp.shadow.needsUpdate = true;
       pieceMat.emissive.setHex(0xffe2bc); pieceMat.emissiveIntensity = 0;
@@ -5691,8 +5876,8 @@ function deskBounds(prop, out) {
   prop.updateMatrix();
   return out.copy(localDeskBounds.get(prop)).applyMatrix4(prop.matrix);
 }
-function deskClearance(tool, bounds) {
-  let lift = Math.max(0, -bounds.min.y);
+function deskClearance(tool, bounds, checkFloor = true) {
+  let lift = checkFloor ? Math.max(0, -bounds.min.y) : 0;
   for (const prop of deskProps) {
     if (prop === tool || !prop.visible) continue;
     deskBounds(prop, obstacleBounds);
@@ -5751,8 +5936,8 @@ function frame(t) {
   if (hintsDirty && penSel >= 0) { updateHintCells(penSel); needRender = true; }
   if (hintAmt !== hintTarget) {
     hintAmt = hintTarget > hintAmt ? Math.min(1, hintAmt + dt / 0.4) : Math.max(0, hintAmt - dt / 0.25);
-    hintMat.opacity = hintAmt * .58; rimMat.opacity = hintAmt * .38;
-    hints.visible = hintRims.visible = hintAmt > 0; needRender = true;
+    hintMat.opacity = hintAmt; glowMat.opacity = hintAmt * .42;
+    hintGlow.visible = hints.visible = hintAmt > 0; needRender = true;
   }
   if (updatePen(dt)) { updatePenShade(); needRender = true; }
   if (updateBoardBeads(dt)) needRender = true;
@@ -5778,7 +5963,7 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 
-addEventListener('pagehide', () => {
+listen(window, 'pagehide', () => {
   endStrip();
   if (heatDirty) { saveHeat(); heatDirty = false; }
 });
@@ -5799,7 +5984,7 @@ if (workRecord || placed.order.length || strips.length) {
     startTapeReady();
     const lift = workRecord.lift;
     if (lift && fin.sheet && finale === 'tape') {
-      fin.sheet.position.fromArray(lift.p); fin.sheet.quaternion.fromArray(lift.q);
+      fin.sheet.position.fromArray(lift.p); fin.sheet.position.z += BEAD.z - (lift.boardZ ?? .36); fin.sheet.quaternion.fromArray(lift.q);
       for (const st of strips) if (st.sh) st.sh.visible = false;
       startLift();
     }
@@ -5810,9 +5995,9 @@ if (workRecord || placed.order.length || strips.length) {
   let a; try { a = JSON.parse(store.get(EXSTORE) || '[]'); } catch { a = []; }
   for (const r of Array.isArray(a) ? a : []) {
     if (!r || !Array.isArray(r.idx) || !r.idx.length) continue;
-    const pc = makePiece(r.idx, r.col, wallPieceMat); scene.add(pc.grp);
+    const pc = makePiece(r.idx, r.col, wallPieceMat, r.n || 32); scene.add(pc.grp);
     const sh = pieceShadow(pc); stickAt(pc, sh, r.x, r.y);
-    wallPieces.push({ grp: pc.grp, mesh: pc.mesh, sh, x: r.x, y: r.y, idx: pc.idx, col: pc.col, offs: pc.offs, started: r.started, finished: r.finished });
+    wallPieces.push({ grp: pc.grp, mesh: pc.mesh, sh, x: r.x, y: r.y, n: pc.n, idx: pc.idx, col: pc.col, offs: pc.offs, started: r.started, finished: r.finished });
   }
   if (wallPieces.length) { sky.shadow.needsUpdate = true; lamp.shadow.needsUpdate = true; }
 })();
@@ -5820,11 +6005,69 @@ fitCamera();
 { const saved = store.get('room.mood'); setMood(saved !== '0'); moodLevel = moodOn ? 1 : 0; }
 choosePlace(placeSel.value);
 refresh();
-document.getElementById('loading').remove();
-window.dispatchEvent(new Event('workshop-ready'));
+function animateLargeBoard() {
+  const pad = scene.getObjectByName('deskPad');
+  const slides = [];
+  function slide(object, x, z) {
+    slides.push({ object, end: object.position.clone(), dx: x / 3, dz: z / 3 });
+  }
+  slide(pad, MAT.x, MAT.z);
+  slide(moodLamp, MOOD.x, MOOD.z);
+  slide(beadCase, CASE.x, CASE.z);
+  slide(tapeRoll, TAPE.x, TAPE.z);
+  slide(tweezers, tweezerRest.x, tweezerRest.z);
+  for (const obj of [pen, penRestShade]) slide(obj, PEN.x, PEN.z);
+  for (const obj of [iron, ironRestShade]) slide(obj, IRON.x, IRON.z);
+  const boardParts = [beadBoard, boardBeads];
+  for (const strip of strips) {
+    if (strip.mesh) boardParts.push(strip.mesh, strip.sh);
+  }
+  const parts = boardParts.filter(obj => obj && obj.parent === scene)
+    .map(obj => ({obj, end:obj.position.clone()}));
+  document.body.inert = true;
+  let start;
+  function setupFrame(t) {
+    start ??= t;
+    const time = (t - start) / 1000;
+    const remaining = 1 - ramp(0, .98, time);
+    for (const {object, end, dx, dz} of slides) {
+      object.position.copy(end);
+      object.position.x -= dx * remaining;
+      object.position.z -= dz * remaining;
+    }
+    pad.scale.set(1 - remaining / 3, 1, 1 - remaining / 3);
+    const fall = clamp((time - .26) / .75, 0, 1);
+    const bounce = clamp((time - 1.01) / .22, 0, 1);
+    const height = .85 * (1 - fall * fall) + .028 * 4 * bounce * (1 - bounce);
+    for (const {obj, end} of parts) {
+      obj.position.copy(end);
+      obj.position.y += height;
+      obj.position.z -= .19 * (1 - fall) ** 2;
+    }
+    sky.shadow.needsUpdate = lamp.shadow.needsUpdate = true;
+    composer.render();
+    if (time < 1.24) {
+      requestAnimationFrame(setupFrame);
+      return;
+    }
+    document.body.inert = false;
+    last = t;
+    needRender = true;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(setupFrame);
+}
+if (document.getElementById('loading')) {
+  document.getElementById('loading').remove();
+  window.dispatchEvent(new Event('workshop-ready'));
+}
 if(demoMode) playWorkshopDemo().catch(()=>{ $('tourText').textContent='시연을 불러오지 못했어요. 작업실로 돌아갈 수 있어요.'; });
-requestAnimationFrame(frame);
+if (expanding && !reduceMotion && view.t === 1 && finale === 'none') animateLargeBoard();
+else requestAnimationFrame(frame);
 window.__room = { cz: CZ, setZoom: p => setZoomPct(p), renderer, scene, camera, composer, refresh, setMood, goView, view, placeCamera, openDesign, selectBeadColor: i => selectBeadColor(i), startBeadWork: () => startBeadWork(), penState: () => ({ penMode, penSel, t: seq && seq.t, penRod, penHead, refill: !!refill, placed: placed.order.length, magMode, zoom: zoomV.t }), placeAtTip: () => placeAt(pegUnder(tipNow)), undo: () => undoBead(), setMag: m => setMag(m), enterZoom: () => enterZoom(), exitZoom: () => exitZoom(), tick: dt => { updatePen(dt); updatePenShade(); updateBoardBeads(dt); updateMag(dt, performance.now()); updateCloseZoom(dt); updateTape(dt, performance.now()); updateIron(dt, performance.now()); updateFinale(dt, performance.now()); updateExhibit(dt, performance.now()); if (zoomV.t !== zoomV.target) { zoomV.t = zoomV.target > zoomV.t ? Math.min(1, zoomV.t + dt / 1.3) : Math.max(0, zoomV.t - dt / 1.3); placeCamera(); } }, stepPen: dt => { updatePen(dt); updatePenShade(); }, setPtr: (x, y) => { lastPtr.x = x; lastPtr.y = y; }, setHover: v => { boardHover = v; }, setSim: m => { live = false; simMin = m; refresh(); }, tape: { next: () => goNext(), pick: () => pickUpTape(), down: () => beginStrip(), up: () => endStrip(), undo: () => undoTape(), drop: () => putDownTape(), state: () => ({ workStage, tapeMode, strips: strips.length, live: liveStrip && liveStrip.pts.length, contact, heading: rollHeading }), strips: () => strips.map(s => s.pts) }, exhibit: { start: () => startExhibit(), place: () => placeOnWall(), state: () => ({ mode: ex.mode, wall: wallV.t, goal: ex.goal && [ex.goal.x, ex.goal.y], bad: !!ex.bad, pieces: wallPieces.length }) }, finale: { state: () => ({ finale, f: fin.f, fEnd: fin.fEnd, a: fin.a, drag: !!fin.drag, hover: !!fin.hover, sf: fin.sf, sNear: fin.sNear, sH: fin.sH, rel: !!fin.rel }), start: () => startTapeReady(), tapeEdge: () => !!nearTapeEdge(), beadEdge: () => !!nearBeadEdge() }, iron: { pick: () => pickUpIron(), press: () => { if (ironMode === 'held') ironPress = true; }, release: () => ironRelease(), drop: () => putDownIron(), state: () => ({ ironMode, ironPress, ironContact, ironDone, heated: placed.order.filter(i => heat[i] >= 1).length, placed: placed.order.length, steam: steam.list.length, held: document.body.dataset.held || null }) } };
+
+}
+mountWorkshop();
 </script>
 <dialog id="firstTour" aria-labelledby="tourHeading">
 <style>
