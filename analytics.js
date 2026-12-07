@@ -69,7 +69,11 @@
     lastActivity = now;
   }
 
-  window.beadAnalytics = { activity };
+  function milestone(name) {
+    gtag('event', name);
+  }
+
+  window.beadAnalytics = { activity, milestone };
   document.addEventListener('pointerdown', event => {
     if (started && event.isTrusted) activity();
   });

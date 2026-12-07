@@ -2501,7 +2501,7 @@ renderer.domElement.addEventListener('click', e => {
 // data-view: room(방) → to-close(이동 중) → close(클로즈업) → to-room(돌아가는 중)
 document.body.dataset.view = 'room';
 function goView(target) {
-  if (view.target === target) return;
+  if (view.target === target) return; if (target === 1) beadAnalytics?.milestone?.('bead_01_workspace');
   sound('cloth', .72);
   if (!target && typeof deselectBead === 'function') { deselectBead(); if (magMode) exitZoom(); }   // 방으로 나가면 확대를 풀고 펜을 내려놓음
   if (!target && finale === 'final') exitFinal();
@@ -3450,7 +3450,7 @@ $('cvSave').addEventListener('click', () => {
   const id = 'u' + Date.now().toString(36), name = cvName.value.trim() || '새 도안';
   designs.push({ id, name, pal: CV.out.pal.slice(), cells: encCells(CV.out.cells), n: CV.out.n || DN, at: Date.now() });
   if (!saveDesigns()) { designs.pop(); cvErr.textContent = '저장 공간이 모자라요. 목록에서 안 쓰는 도안을 지워 주세요.'; return; }
-  setDesign(id); openPanel(null); cvReset();
+  setDesign(id); openPanel(null); cvReset(); beadAnalytics?.milestone?.('bead_02_design_saved');
   dmHint.textContent = '붓·지우개로 칸을 다듬을 수 있어요. 다 되면 시작하기를 눌러 주세요.';
 });
 new ResizeObserver(() => { if (cvPanel.dataset.open === 'true' && CV.src) cvLayout(); }).observe(cvPanel);
@@ -3888,7 +3888,7 @@ function updateTargetPeg(dt) {
 }
 function placeAt(idx) {               // 색은 가이드일 뿐: 빈 돌기면 어떤 색이든 꽂힘. 이미 있으면 아무 일 없음
   if (idx < 0 || placed.col[idx] || !canPlace()) return false;
-  placed.col[idx] = penHex; placed.order.push(idx); heat[idx] = 0; markUndone();
+  placed.col[idx] = penHex; placed.order.push(idx); heat[idx] = 0; markUndone(); if (placed.order.length === 1) beadAnalytics?.milestone?.('bead_03_first_bead');
   hintsDirty = true;
   const slot = placed.order.length - 1; boardBeads.count = placed.order.length;
   drops.push({ slot, idx, t: 0, from: tipNow.clone() });
@@ -4388,12 +4388,12 @@ try { workRecord = JSON.parse(store.get('studio.work') || 'null'); } catch { wor
 function saveRecord() { store.set('studio.work', JSON.stringify(workRecord)); }
 function setStage(s) { setTweezers(false); if (workRecord) { workRecord.stage = s; saveRecord(); } workStage = s; document.body.dataset.stage = s; needRender = true; }
 function goNext() {                         // 다음: 비즈 → 테이프 → 다리미
-  if (workStage === 'tape') { if (tapeMode !== 'rest') return; if (magMode === 'zoom') exitZoom(); else if (magMode) setMag(''); sound('switch', .72); setStage('iron'); if (ironDone) startTapeReady(); return; }
+  if (workStage === 'tape') { if (tapeMode !== 'rest') return; if (magMode === 'zoom') exitZoom(); else if (magMode) setMag(''); sound('switch', .72); setStage('iron'); beadAnalytics?.milestone?.('bead_05_iron'); if (ironDone) startTapeReady(); return; }
   if (workStage !== 'bead') return;
   deselectBead(); if (magMode === 'zoom') exitZoom(); else if (magMode) setMag('');
   buildHeightGrid(); rebuildStrips();
   sound('switch', .72);
-  setStage('tape');
+  setStage('tape'); beadAnalytics?.milestone?.('bead_04_tape');
 }
 nextBtn.addEventListener('click', goNext);
 function resetTapeStage() { putDownTape(); putDownIron(); setStage('bead'); }
@@ -4678,7 +4678,7 @@ function applyHeat(dt) {
 const doneToast = $('doneToast'), beadPreviewBox = $('beadPreview');
 let toastTimer = 0;
 function finishIron() {                      // 완성: 다리미를 내려놓고, 시안이 빛나며 '완성!'
-  ironDone = true; saveHeat(); heatDirty = false;
+  ironDone = true; saveHeat(); heatDirty = false; beadAnalytics?.milestone?.('bead_06_complete');
   putDownIron();
   beadPreviewBox.dataset.done = 'true';
   doneToast.dataset.show = 'true'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { doneToast.dataset.show = 'false'; }, 2600);
@@ -5631,7 +5631,7 @@ function updateExhibit(dt, t) {
       stickAt(pc, ex.sh, ex.cur.x, ex.cur.y);
       wallPieces.push({ grp: pc.grp, mesh: pc.mesh, sh: ex.sh, x: ex.cur.x, y: ex.cur.y, idx: pc.idx, col: pc.col, offs: pc.offs, started: workRecord?.started, finished: workRecord?.finished });
       saveWall();
-      if (workRecord) { workRecord.archived = true; saveRecord(); }
+      if (workRecord) { workRecord.archived = true; saveRecord(); } beadAnalytics?.milestone?.('bead_07_exhibit');
       sky.shadow.needsUpdate = true; lamp.shadow.needsUpdate = true;
       pieceMat.emissive.setHex(0xffe2bc); pieceMat.emissiveIntensity = 0;
       exToast.dataset.show = 'true'; ex.t = 0; setEx('shown');
