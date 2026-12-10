@@ -37,9 +37,12 @@
   --line: rgba(255, 228, 200, 0.14); --accent: #f0a566; --accent-fg: #2a1a0e; color-scheme: dark;
 }
 html, body { height: 100%; }
-body { background: var(--bg); color: var(--fg); font-family: var(--font-ui); overflow: hidden; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-ui); overflow: hidden;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+:is(input, textarea, [contenteditable]:not([contenteditable="false"])) {
+  -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 #stage { position: fixed; inset: 0; }
-#stage canvas { display: block; width: 100%; height: 100%; }
+#stage canvas { touch-action: none; display: block; width: 100%; height: 100%; }
 #vignette { position: fixed; inset: 0; pointer-events: none;
   background: radial-gradient(125% 105% at 50% 42%, transparent 58%, var(--vignette) 100%); }
 
@@ -234,7 +237,7 @@ body[data-view="close"] .close-ui > * { pointer-events: auto; }
 .cv-outbox { background: #f4efe9; }
 .cv-cropbox canvas { display: block; cursor: grab; touch-action: none; }
 .cv-cropbox canvas:active { cursor: grabbing; }
-.cv[data-pix="true"] .cv-cropbox canvas { cursor: default; }
+.cv[data-pix="true"] .cv-cropbox canvas { cursor: default; touch-action: pan-y; }
 .cv-outbox canvas { display: block; }
 .cv-zoom { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #6b5646; }
 .cv-zoom input { flex: 1; accent-color: #b35f28; }
@@ -279,8 +282,14 @@ body[data-view="close"] .close-ui > * { pointer-events: auto; }
 .ls-new:hover, .ls-new:focus-visible { background: rgba(255, 236, 214, 0.75); border-color: #b35f28; color: #b35f28; }
 .ls-new svg { width: 34px; height: 34px; }
 @media (max-width: 860px) {
-  .cv-body { grid-template-columns: 1fr; overflow: auto; }
-  .cv-cropbox, .cv-outbox { flex: none; aspect-ratio: 1; }
+  .cv[data-has="true"] .cv-body {
+    display: flex; flex-direction: column; gap: 20px; overflow-x: hidden; overflow-y: auto;
+  }
+  /* Each section contributes its full height to the single scroll area. */
+  .cv-col { flex: none; }
+  .cv-set { overflow: visible; }
+  .cv-cropbox, .cv-outbox { width: 100%; min-width: 0; flex: none; aspect-ratio: 1; }
+  .cv-zoom input, .cv-name { min-width: 0; }
   .dm-panel { padding: 16px; }
 }
 .dm-sample { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 21; display: inline-flex; align-items: center; gap: 10px;
@@ -365,21 +374,15 @@ body[data-view="close"][data-bead="on"] .bead-tools, body[data-view="close"][dat
 /* 비즈 작업 중에는 '방으로'를 오른쪽 위로 (왼쪽 위는 시안) */
 body[data-bead="on"] .back-btn { left: auto; right: calc(16px + env(safe-area-inset-right, 0px)); }
 /* 돋보기·확대 중: 다른 요소는 화면 밖 방향으로 밀려나며 서서히 사라짐 */
-body[data-bead="on"][data-mag="pick"] .bead-bar, body[data-bead="on"][data-mag="zoom"] .bead-bar { opacity: 0; transform: translate(-50%, 90px); pointer-events: none; }
+body[data-bead="on"][data-mag="pick"] .bead-bar { opacity: 0; transform: translate(-50%, 90px); pointer-events: none; }
 body[data-bead="on"][data-mag="pick"] .bead-preview, body[data-bead="on"][data-mag="zoom"] .bead-preview { opacity: 0; transform: translate(-40px, -40px); pointer-events: none; }
-body[data-bead="on"][data-mag="pick"] .bt-undo, body[data-bead="on"][data-mag="zoom"] .bead-tools { opacity: 0; transform: translateX(-80px); pointer-events: none; transition: opacity .35s ease, transform .45s ease; }
+body[data-bead="on"][data-mag="pick"] .bt-undo { opacity: 0; transform: translateX(-80px); pointer-events: none; transition: opacity .35s ease, transform .45s ease; }
 body[data-bead="on"][data-mag="pick"] .close-ui, body[data-bead="on"][data-mag="zoom"] .close-ui { opacity: 0; pointer-events: none; }
 body[data-bead="on"][data-mag="pick"] .close-ui > *, body[data-bead="on"][data-mag="zoom"] .close-ui > * { pointer-events: none; }
 body[data-bead="on"][data-mag="pick"] .design-dock, body[data-bead="on"][data-mag="zoom"] .design-dock { transform: translate(-60px, 40px); transition: transform .45s ease; }
 body[data-bead="on"][data-mag="pick"] .back-btn, body[data-bead="on"][data-mag="zoom"] .back-btn { transform: translate(40px, -40px); transition: transform .45s ease; }
 .esc-hint { left: calc(16px + env(safe-area-inset-left, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   padding: 8px 12px; border-radius: 8px; font-size: 12.5px; background: var(--chip); border: 1px solid var(--chip-line); color: var(--fg); transform: translateY(10px); }
-#magScale { display:none; position:fixed; left:18px; top:50%; transform:translateY(-50%); z-index:35; flex-direction:column; align-items:center; gap:10px; padding:10px 6px; background:rgba(253,249,238,.96); color:#514437; border:1px solid #71583b30; border-radius:14px; box-shadow:0 3px 12px #40271122; font:600 12px system-ui; }
-body[data-mag="zoom"] #magScale { display:flex; }
-#magScale input { writing-mode:vertical-lr; direction:rtl; width:28px; height:clamp(64px,18vh,150px); margin:0; accent-color:#817558; cursor:pointer; touch-action:none; }
-#magScale button { display:grid; place-items:center; width:32px; height:32px; padding:0; background:none; border:0; color:inherit; cursor:pointer; border-radius:9px; }
-#magScale button:hover { background:#826b4820; }
-#magScale output { width:36px; text-align:center; }
 body[data-mag="zoom"] .esc-hint { opacity: 1; visibility: visible; transform: none; transition: opacity .4s ease .5s, transform .4s ease .5s; }
 /* ---------- 다음 단계 버튼 (비즈 배치 → 테이프), 오른쪽 아래 ---------- */
 .next-btn { position: fixed; z-index: 5; right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px));
@@ -438,6 +441,13 @@ body[data-exhibit="pending"] .ex-pop { opacity: 1; visibility: visible; pointer-
 .ex-pop button svg { width: 17px; height: 17px; }
 .ex-pop button:hover, .ex-pop button:focus-visible { filter: brightness(1.08); transform: translateY(-1px); }
 #exToast { font-size: 19px; }
+/* 방 보기: 비즈판에 마우스가 닿아 빛나는 동안만 판 위에 뜨는 안내 */
+.board-tip { position: fixed; z-index: 6; left: 0; top: 0; transform: translate(-50%, calc(-100% + 6px)); white-space: nowrap;
+  padding: 10px 18px; border-radius: 99px; font-size: 15px; font-weight: 600; line-height: 1; color: var(--fg); background: var(--chip); border: 1px solid var(--chip-line);
+  box-shadow: 0 6px 18px rgba(60, 36, 18, 0.14); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .2s ease, transform .2s ease, visibility 0s .2s; }
+.board-tip[data-show="true"] { opacity: 1; visibility: visible; transform: translate(-50%, -100%);
+  transition: opacity .3s ease, transform .3s cubic-bezier(.2, .8, .3, 1); }
 /* 단계 안내: 테이프를 들고 있을 때 / 뒤집혀 뜬 비즈판 */
 body[data-view="close"][data-stage="tape"][data-held] .guide-tape, body[data-view="close"][data-finale="lifted"] .guide-rot {
   opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .4s ease .2s, transform .4s cubic-bezier(.2, .8, .3, 1) .2s; }
@@ -503,7 +513,7 @@ body[data-finale="final"] #designBtn { display:none; }
 .bead-tools { top:45%; gap:6px; }
 #resetWorkBtn + .design-tip { bottom:auto; top:50%; transform:translateY(-50%); }
 body:not([data-stage="bead"]) .tweezer-tool { display:none; }
-body[data-gallery] #stage canvas { touch-action:none; }
+#panStick, #touchBack, .phone-room-actions { display:none; }
 body[data-tweezers] canvas { cursor:crosshair!important; }
 #galleryControls { position:fixed; bottom:5vh; left:50%; transform:translateX(-50%); z-index:12; text-align:center; background:var(--chip); color:var(--fg); border-radius:15px; padding:10px 16px; box-shadow:0 3px 15px #342a2229; }
 #galleryControls button { color:#393d32; border:1px solid var(--chip-line); background:#e5e9da; border-radius:8px; padding:6px 12px; cursor:pointer; }
@@ -549,6 +559,277 @@ body[data-bead="on"][data-view="close"] #soundToggle { right:calc(108px + env(sa
 #bootError { position:fixed; inset:0; z-index:40; display:grid; place-content:center; text-align:center; padding:24px; background:var(--bg,#f5efe1); color:var(--fg,#403c29); }
 #loading[hidden], #bootError[hidden] { display:none; }
 #bootError a { color:inherit; text-underline-offset:4px; }
+
+/* ===== 디자인 창이 열린 동안: 창과 연필 버튼만 남기고 다른 버튼은 빠르게 사라짐 ===== */
+body[data-dm] :is(#soundToggle, .panel, .back-btn, #resetWorkBtn, .design-tip, .bead-preview, .bead-tools, .bead-bar, .next-btn, .esc-hint, .ex-hint, .board-tip) {
+  opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transition: opacity .18s ease, visibility 0s .18s !important; }
+body[data-dm] #closeUi { z-index: 21; }                       /* 연필은 창 위에서도 눌러 닫을 수 있게 */
+#designBtn { transition: transform .22s cubic-bezier(.2, .8, .3, 1), box-shadow .22s ease, opacity .2s ease; }
+body[data-dm] #designBtn { opacity: .55; }
+
+/* ===== 디자인 창: 위 줄(목록·업로드·시작하기) / 격자 / 색 팔레트, 도구 줄은 창 바깥 오른쪽 ===== */
+.dm { padding: calc(56px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px))
+    calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px)); overflow: auto; }
+.dm-stage { display: flex; align-items: flex-start; gap: 16px; max-width: 100%; height: min(800px, 100%); min-height: 0; }
+.dm-win { --gs: 560px; width: auto; height: 100%; padding: 20px 26px; gap: 12px; }
+.dm-win > * { width: var(--gs); flex: none; box-sizing: border-box; }
+.dm-top { gap: 6px; }
+.dm-top .dm-start { margin-left: auto; align-self: center; }
+.dm-top .dm-close { margin-left: 2px; }
+.dm-win > .dm-gridbox { flex: 1 1 0; min-height: 64px; position: relative; overflow: visible; }
+.ed-hover { position: absolute; left: 0; top: 0; box-sizing: border-box; pointer-events: none; border: 2.5px solid #fff4a3; border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(70, 58, 20, 0.55), 0 0 8px rgba(255, 238, 140, 0.85); }
+.dm-palhead { position: relative; display: flex; align-items: center; gap: 8px; }
+.dm-help { width: 20px; height: 20px; border-radius: 50%; border: 1.6px solid currentColor; display: grid; place-items: center;
+  padding: 0; background: transparent; color: inherit; font-size: 12.5px; font-weight: 700; line-height: 1; cursor: help; }
+.dm-palhead .dm-tip { left: 128px; top: 50%; transform: translateY(-50%); line-height: 1.45; }
+.dm-help:hover + .dm-tip, .dm-help:focus-visible + .dm-tip { opacity: 1; --reveal: 100%; }
+.dm-win > .pal-row { align-self: auto; gap: 10px; padding: 8px 10px; }
+.pal-row .sw { width: 40px; height: 40px; }
+.pal-row .pal-more { margin-left: auto; }
+.pal-row .pal-pop { top: auto; bottom: calc(100% + 10px); }
+.dm-win > .dm-hint { min-height: 1.4em; }
+/* 도구 줄 */
+.dm-side { display: flex; flex-direction: column; gap: 14px; }
+.ed-tool { position: relative; }
+.dm-side .ed-btn, .ed-cur { width: 54px; height: 54px; border-radius: 14px; box-sizing: border-box; display: grid; place-items: center; }
+.dm-side .ed-btn { color: #343b30; background: #f7f4eb; border: 1px solid #777a6a; box-shadow: 0 3px 12px #403c2924;
+  transition: transform .2s cubic-bezier(.2, .8, .3, 1), opacity .2s ease, background .2s ease; }
+.dm-side .ed-btn svg { width: 26px; height: 26px; }
+.dm-side .ed-btn:hover, .dm-side .ed-btn:focus-visible { transform: scale(1.06); background: #fffdf6; }
+.dm-side .ed-btn[aria-pressed="true"] { opacity: 1; background: #52664a; border-color: #43583c; color: #fffdf7; }
+.dm-side .ed-btn[aria-disabled="true"] { color: #74776b; border-style: dashed; }
+.dm-side .ed-btn.pop { animation: edPop .32s cubic-bezier(.2, .8, .3, 1); }
+@keyframes edPop { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.ed-cur { background: transparent; border: 2px dashed #8d8a78; }
+.ed-cur[data-has="true"] { background: var(--c); border: 1px solid var(--chip-line); box-shadow: 0 3px 12px #403c2924; }
+.ed-tip { position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%); white-space: nowrap; z-index: 2;
+  padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 500; color: #383c32;
+  background: linear-gradient(90deg, rgb(232, 225, 216), rgb(236, 220, 204)); border: 1px solid rgba(96, 64, 40, 0.18);
+  box-shadow: 0 6px 18px rgba(60, 36, 18, 0.1); pointer-events: none; opacity: 0; --reveal: -45%;
+  -webkit-mask-image: linear-gradient(90deg, #000 var(--reveal), transparent calc(var(--reveal) + 45%));
+  mask-image: linear-gradient(90deg, #000 var(--reveal), transparent calc(var(--reveal) + 45%));
+  transition: --reveal .5s ease, opacity .35s ease; }
+.ed-tool:hover > .ed-tip, .ed-tool:has(:focus-visible) > .ed-tip { opacity: 1; --reveal: 100%; }
+/* 업로드·목록 패널: 디자인 창 크기와 상관없이 화면 가운데에 넓게 */
+.dm > .dm-panel { position: absolute; inset: auto; left: 50%; top: calc(50% + 20px); width: min(1240px, calc(100% - 32px));
+  height: min(800px, calc(100vh - 72px)); transform: translate(-50%, -50%) translateY(8px); }
+.dm > .dm-panel[data-open="true"] { transform: translate(-50%, -50%); }
+/* 색판 */
+.cp { position: fixed; z-index: 5; left: 0; top: 0; width: min(262px, calc(100vw - 24px), max(164px, calc(100dvh - 116px))); box-sizing: border-box; padding: 14px 14px 16px; border-radius: 14px;
+  background: #f7f4eb; border: 1px solid rgba(96, 64, 40, 0.16); box-shadow: 0 14px 34px rgba(60, 36, 18, 0.2); --h: 0;
+  opacity: 0; visibility: hidden; transform: scale(.96); transform-origin: left bottom;
+  transition: opacity .18s ease, transform .2s ease, visibility 0s .2s; }
+.cp[data-dir="down"] { transform-origin: left top; }
+.cp[data-open="true"] { opacity: 1; visibility: visible; transform: none; transition: opacity .2s ease, transform .22s cubic-bezier(.2, .8, .3, 1); }
+.cp-sv { position: relative; width: 100%; aspect-ratio: 1; border-radius: 10px; cursor: crosshair; touch-action: none;
+  background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(var(--h), 100%, 50%)); }
+.cp-mark { position: absolute; left: 0; top: 0; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; pointer-events: none; box-sizing: border-box;
+  border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(0, 0, 0, 0.25), 0 1px 4px rgba(0, 0, 0, 0.25); }
+.cp-row { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+#cpRestore { margin-top: 14px; min-height: 40px; padding: 6px 12px; color: #383c32; background: #ede9dd;
+  border: 1px solid #c3bfae; border-radius: 8px; font: inherit; cursor: pointer; }
+.cp-drop { flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: #2f2620; cursor: pointer; display: grid; place-items: center; }
+.cp-drop:hover, .cp-drop:focus-visible { background: rgba(120, 90, 60, 0.1); }
+.cp-drop svg { width: 22px; height: 22px; }
+.dm[data-copy] .cp-drop { background: rgba(100, 118, 91, 0.2); }
+.dm[data-copy] #dmGrid { cursor: copy !important; }
+.cp-hue { position: relative; flex: 1; height: 14px; border-radius: 99px; cursor: pointer; touch-action: none;
+  background: linear-gradient(90deg, #f00, #ff0 16.7%, #0f0 33.3%, #0ff 50%, #00f 66.7%, #f0f 83.3%, #f00); }
+.cp-thumb { position: absolute; left: 0; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #fff; pointer-events: none;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2), 0 1px 4px rgba(0, 0, 0, 0.3); }
+.cp-thumb::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: hsl(var(--h), 100%, 50%); }
+@media (max-width: 820px) {
+  .dm-stage { flex-direction: column; align-items: center; gap: 10px; }
+  .dm-win { flex: 1 1 auto; height: auto; min-height: 0; overflow: visible; padding: 12px; gap: 8px; }
+  .dm-win > .dm-gridbox { align-self: stretch; aspect-ratio: auto; }
+  .dm-side { flex: none; flex-direction: row; margin-top: 0 !important; }
+  .dm-side :is(.ed-btn, .ed-cur) { width: 44px; height: 44px; }
+  .ed-tip { left: 50%; top: auto; bottom: calc(100% + 8px); transform: translateX(-50%); }
+}
+@media (max-width: 480px) {
+  .dm-top { flex-wrap: wrap; }
+  .dm-top .dm-tool > button { font-size: 14px; padding: 6px; gap: 4px; }
+  .dm-top .dm-tool svg { width: 20px; height: 20px; }
+  .dm-win > .pal-row { gap: 5px; padding: 6px; }
+  .pal-row > .sw { width: clamp(19px, 6vw, 28px); height: auto; aspect-ratio: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .cp, .ed-tip, .dm-side .ed-btn { transition: none !important; } .dm-side .ed-btn.pop { animation: none; } }
+
+/* ===== 비즈 작업 화면: 색 팔레트는 위 가운데, 도구는 아래 가운데 가로 막대 ===== */
+.bead-bar { top: calc(14px + env(safe-area-inset-top, 0px)); bottom: auto; transform: translate(-50%, -14px); }
+body[data-view="close"][data-bead="on"] .bead-bar { transform: translate(-50%, 0); }
+body[data-bead="on"][data-mag="pick"] .bead-bar,
+body[data-view][data-bead][data-stage="tape"] .bead-bar, body[data-view][data-bead][data-stage="iron"] .bead-bar { transform: translate(-50%, -90px); }
+@media (max-width: 760px) { .bead-bar { bottom: auto; } }
+.bead-tools { left: 50%; top: auto; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 10px; transform: translateX(-50%); }
+
+body[data-bead="on"][data-mag="pick"] .bt-undo, body[data-bead="on"][data-mag="pick"] .bt-toolwrap { opacity: 0; transform: translateY(90px); pointer-events: none; }
+.bead-tools .bt-tip { left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); }
+.bead-tools .zs { left: 50%; top: auto; bottom: calc(100% + 12px); transform: translate(-50%, 6px); }
+.bead-tools .bt-zoomwrap[data-open="true"] .zs { transform: translate(-50%, 0); }
+#nextBtn { display: none !important; }       /* 다음 단계는 도구를 바꿔서 넘어감 */
+/* 1번(지금 쥔 도구)을 누르면 위로 뜨는 도구 목록 */
+.tool-pop { position: absolute; left: -10px; bottom: calc(100% + 12px); display: flex; gap: 10px; padding: 10px; border-radius: 16px;
+  background: color-mix(in srgb, var(--chip) 78%, #c4bdab); border: 1px solid var(--chip-line); box-shadow: 0 8px 24px rgba(60, 36, 18, 0.16);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  opacity: 0; visibility: hidden; transform: translateY(6px); pointer-events: none;
+  transition: opacity .2s ease, transform .25s cubic-bezier(.2, .8, .3, 1), visibility 0s .25s; }
+.bt-toolwrap[data-open="true"] .tool-pop { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition: opacity .2s ease, transform .25s cubic-bezier(.2, .8, .3, 1); }
+.bt-toolwrap[data-open="true"] > .bt-tip { opacity: 0 !important; }
+.bt-toolwrap[data-open="true"] > #btTool { border-color: #748669; box-shadow: 0 0 0 1px #74866955, 0 3px 8px #403c2924; }
+#tapeRequired { position: fixed; z-index: 65; left: 50%; translate: -50% 0; bottom: calc(154px + env(safe-area-inset-bottom, 0px)); padding: 9px 14px; border-radius: 12px; color: #922e27; background: #fff1ed; border: 1px solid #cc6a5f; pointer-events: none; white-space: nowrap; }
+@keyframes tapeWarning { 0%,100% { transform: none; } 10%,30% { transform: translateX(-3px); } 20%,40% { transform: translateX(3px); } 50% { transform: none; } }
+.tp-item .bt-btn.tape-warning { animation: tapeWarning .45s, tapeBorder .75s; }
+@keyframes tapeBorder { 0%,65% { border-color: #b9453b; opacity: 1; } }
+#tapeRequired.tape-warning { animation: tapeWarning 1.65s; }
+@media (prefers-reduced-motion: reduce) { .tp-item .bt-btn.tape-warning, #tapeRequired.tape-warning { animation: tapeBorder 1.65s; } }
+.tp-item { position: relative; display: flex; }
+.tp-item .bt-btn[aria-disabled="true"] { opacity: .42; cursor: not-allowed; }
+.tp-item .bt-btn[aria-disabled="true"]:hover { transform: none; }
+/* 안내: 테이프 단계 내내 위에, 색 고르기 대기 중에는 팔레트 아래에 */
+body[data-view="close"][data-bead="on"][data-stage="tape"]:not([data-mag="zoom"]):not([data-mag="pick"]):not([data-dm]) .guide-tape {
+  opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .4s ease .2s, transform .4s cubic-bezier(.2, .8, .3, 1) .2s; }
+.guide-pen { top: calc(96px + env(safe-area-inset-top, 0px)); }
+body[data-view="close"][data-bead="on"][data-stage="bead"][data-penwait]:not([data-mag="zoom"]):not([data-mag="pick"]) .guide-pen {
+  opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .3s ease, transform .3s cubic-bezier(.2, .8, .3, 1); }
+/* 작업대 위 소품에 커서를 올리면 옆에 할 일 */
+.prop-tip { position: fixed; z-index: 7; left: 0; top: 0; transform: translateY(-100%); white-space: nowrap; padding: 7px 12px; border-radius: 9px;
+  font-size: 13px; font-weight: 600; color: var(--fg); background: var(--chip); border: 1px solid var(--chip-line); box-shadow: 0 4px 14px rgba(60, 36, 18, 0.16);
+  pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .15s ease, visibility 0s .15s; }
+.prop-tip[data-show="true"] { opacity: 1; visibility: visible; transition: opacity .15s ease; }
+.prop-tip[data-block="true"] { font-weight: 500; font-size: 12.5px; color: var(--muted); }
+body[data-dm] .prop-tip, body:not([data-view="close"]) .prop-tip { opacity: 0 !important; visibility: hidden !important; }
+
+@media (any-pointer: coarse) {
+  :root {
+    --touch-left: calc(12px + env(safe-area-inset-left, 0px));
+    --touch-right: calc(12px + env(safe-area-inset-right, 0px));
+    --touch-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    --touch-stick: clamp(62px, 10vmin, 88px);
+    --touch-tools-bottom: var(--touch-bottom);
+  }
+  #panStick {
+    position: fixed; left: var(--touch-left); bottom: calc(var(--touch-tools-bottom) + 62px); z-index: 8;
+    width: var(--touch-stick); aspect-ratio: 1; box-sizing: border-box; border-radius: 50%;
+    background: #f7f4eb77; border: 1px solid #675e5055; touch-action: none;
+  }
+  body[data-view="close"][data-bead="on"]:not([data-dm],[data-gallery],[data-exhibit],[data-mag="pick"],[data-finale]:not([data-finale="none"])) #panStick {
+    display: grid; place-items: center;
+  }
+  #panStick span { width: 42%; aspect-ratio: 1; border-radius: 50%; background: #726c5da6; pointer-events: none; }
+  #touchBack {
+    position: fixed; right: var(--touch-right); bottom: var(--touch-bottom); z-index: 80;
+    min-height: 44px; border: 1px solid var(--chip-line); border-radius: 12px; background: var(--chip); color: var(--fg); padding: 0 12px;
+  }
+  body[data-view="close"]:not([data-exhibit],[data-gallery]) #touchBack,
+  body:is([data-exhibit="hold"],[data-exhibit="pending"],[data-dm]) #touchBack { display: block; }
+  body[data-view="close"]:not([data-exhibit],[data-gallery],[data-dm]) #touchBack { right: calc(var(--touch-right) + 107px); }
+  body[data-dm] #touchBack { top: calc(6px + env(safe-area-inset-top, 0px)); bottom: auto; }
+  body[data-dm] .design-dock { visibility: hidden; pointer-events: none; }
+  .esc-hint, #backBtn { display: none; }
+  #galleryBack { min-height: 44px; }
+  #galleryBack::after { content: " (Esc)"; }
+
+  .design-dock { left: auto; right: var(--touch-right); bottom: var(--touch-bottom); }
+  .design-tip { left: auto; right: calc(100% + 10px); }
+  .design-dock .pencil-btn, #resetWorkBtn { width: 44px; height: 44px; }
+  .design-dock .pencil-btn svg { width: 24px; height: 24px; }
+  body[data-bead="on"][data-view="close"] #soundToggle { right: var(--touch-right); }
+  .bead-tools { bottom: var(--touch-tools-bottom); }
+  .bead-tools .bt-btn { width: 46px; height: 46px; }
+  .tool-pop { left: auto; right: 0; }
+  .zs-track { height: clamp(80px, 28dvh, 190px); }
+  .next-btn.exhibit-btn { right: auto; left: 50%; bottom: calc(var(--touch-bottom) + 54px); translate: -50% 0; }
+  body[data-finale="final"] .final-title { bottom: calc(var(--touch-bottom) + 108px); }
+  body[data-exhibit="pending"] .ex-pop {
+    left: 50% !important; top: auto !important; bottom: var(--touch-bottom); transform: translateX(-50%);
+  }
+}
+@media (any-pointer: coarse) and (max-width: 700px) {
+  :root { --touch-tools-bottom: calc(var(--touch-bottom) + 57px); }
+  .bead-bar { max-width: calc(100% - 2 * (max(var(--touch-left), var(--touch-right)) + 50px)); box-sizing: border-box; }
+  .bead-preview { top: calc(70px + env(safe-area-inset-top, 0px)); width: 86px; padding: 6px; }
+}
+@media (any-pointer: coarse) and (max-width: 500px) {
+  .design-tip { display: none; }
+  #tapeRequired { bottom: calc(var(--touch-tools-bottom) + 128px); }
+  .tool-pop { gap: 6px; padding: 8px; }
+  .tool-pop .bt-btn { width: 44px; height: 44px; }
+  .bead-bar {
+    left: var(--touch-left); max-width: calc(100% - var(--touch-left) - var(--touch-right) - 52px);
+    transform: translateY(-14px);
+  }
+  body[data-view="close"][data-bead="on"] .bead-bar { transform: none; }
+  body[data-bead="on"][data-mag="pick"] .bead-bar,
+  body[data-view][data-bead][data-stage="tape"] .bead-bar,
+  body[data-view][data-bead][data-stage="iron"] .bead-bar { transform: translateY(-90px); }
+  .bb-list { touch-action: pan-x; overscroll-behavior-inline: contain; }
+  .bb-list .bb-sw { width: 44px; }
+  .bb-nav { width: 28px; }
+  .bead-preview { width: 66px; font-size: 12px; }
+  .guide-pen { top: calc(72px + env(safe-area-inset-top, 0px)); }
+  .cv-name { font-size: 16px; }
+  .cv-actions { flex-wrap: wrap; justify-content: stretch; }
+  .cv-actions .cv-btn { flex: 1; min-height: 44px; white-space: nowrap; padding-inline: 10px; }
+  .seg button, .pn-close { min-height: 44px; }
+  .ls-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .ls-new { min-height: 120px; }
+  #galleryDates { flex-wrap: wrap; }
+  #galleryTrash {
+    top: calc(66px + env(safe-area-inset-top, 0px)) !important;
+    right: var(--touch-right); left: auto !important; transform: none;
+  }
+}
+@media (any-pointer: coarse) {
+  .ls-del { opacity: 1; min-width: 44px; min-height: 44px; top: 6px; right: 6px; }
+  .dm > .dm-panel {
+    top: calc(56px + env(safe-area-inset-top, 0px));
+    left: var(--touch-left); right: var(--touch-right); width: auto;
+    height: min(800px, calc(100dvh - 68px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+    transform: translateY(8px);
+  }
+  .dm > .dm-panel[data-open="true"] { transform: none; }
+  .cv-body { overscroll-behavior: contain; }
+}
+@media (any-pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .cv[data-has="true"] .cv-body {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(190px, 1.25fr);
+    grid-template-rows: minmax(0, 1fr); gap: 12px;
+  }
+  .cv-set { overflow: auto; }
+  .cv-cropbox, .cv-outbox { flex: 1; aspect-ratio: auto; }
+  .bead-preview { width: 78px; padding: 6px; }
+}
+@media (any-pointer: coarse) and (max-width: 500px), (any-pointer: coarse) and (max-height: 500px) {
+  body[data-view="room"]:not([data-gallery],[data-exhibit]) .phone-room-actions {
+    position: fixed; z-index: 6; top: calc(12px + env(safe-area-inset-top, 0px));
+    left: var(--touch-left); display: flex; gap: 8px;
+  }
+  .phone-room-actions button {
+    min-height: 44px; padding: 0 12px; color: var(--fg); background: var(--chip);
+    border: 1px solid var(--chip-line); border-radius: 10px; font: inherit; cursor: pointer;
+  }
+  .dm-top { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 36px; gap: 4px; }
+  .dm-top .dm-tool > button, .dm-top .dm-start {
+    min-height: 44px; padding: 0 5px; font-size: 13px; white-space: nowrap;
+  }
+  .dm-top :is(.dm-tool > button, .dm-start) svg { display: none; }
+  .dm-top .dm-start { width: 100%; margin: 0; justify-content: center; }
+  .dm-top .dm-close { width: 36px; height: 44px; margin: 0; }
+  :is(.dm-top, .dm-side, .dm-palhead) button { touch-action: manipulation; }
+  .dm-side button svg { pointer-events: none; }
+  .dm-win > .dm-gridbox { overflow: hidden; touch-action: none; }
+  #dmGrid { touch-action: none; image-rendering: pixelated; }
+  .dm-palhead { flex-wrap: wrap; gap: 4px 8px; }
+  .dm-help { width: 30px; height: 30px; cursor: pointer; }
+  .dm-palhead .dm-tip {
+    position: static; flex: 0 0 100%; min-width: 0; box-sizing: border-box; display: none; transform: none;
+    padding: 7px 9px; white-space: normal; overflow-wrap: anywhere;
+    font-size: 13px; opacity: 1; -webkit-mask-image: none; mask-image: none;
+  }
+  .dm-help[aria-expanded="true"] + .dm-tip { display: block; }
+}
 </style>
 </head>
 <body>
@@ -623,6 +904,10 @@ body[data-bead="on"][data-view="close"] #soundToggle { right:calc(108px + env(sa
   </div>
 </section>
 
+<nav class="phone-room-actions" aria-label="작업실 이동">
+  <button type="button" id="phoneWorkshop">작업판</button>
+  <button type="button" id="phoneGallery">전시대</button>
+</nav>
 <div class="close-ui" id="closeUi">
   <button class="back-btn" id="backBtn" aria-label="방 전체 보기로 돌아가기 (Esc)">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>
@@ -666,7 +951,6 @@ body[data-bead="on"][data-view="close"] #soundToggle { right:calc(108px + env(sa
   <span>시안</span>
 </div>
 <div class="bead-tools" id="beadTools">
-  <div class="bt tweezer-tool"><button class="bt-btn" id="tweezers" aria-pressed="false" aria-label="집게로 비즈 빼기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m5 20 8-15q2-3 4-1t0 4L8 20m1-9 5 3"/></svg></button><span class="bt-tip" role="tooltip">집게로 비즈 빼기</span></div>
   <div class="bt">
     <button class="bt-btn" id="btArea" aria-pressed="false" aria-label="영역 확대: 고른 3×3 칸을 가까이 보기">
       <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="13" height="13" rx="1.5"/><path d="M9 21.5h11a1.5 1.5 0 0 0 1.5-1.5V9"/></svg>
@@ -690,22 +974,28 @@ body[data-bead="on"][data-view="close"] #soundToggle { right:calc(108px + env(sa
     </button>
     <span class="bt-tip">뒤로 가기 (ctrl + Z)</span>
   </div>
+  <!-- 1번: 지금 쥔 도구 (없으면 손). 누르면 위로 나머지 도구 목록 -->
+  <div class="bt bt-toolwrap" id="toolWrap" data-open="false">
+    <button class="bt-btn" id="btTool" aria-haspopup="menu" aria-expanded="false" aria-controls="toolPop" aria-label="지금 쥔 도구: 손. 눌러서 도구 바꾸기"></button>
+    <span class="bt-tip" id="btToolTip" role="tooltip">손 · 눌러서 도구를 바꿔요</span>
+    <div class="tool-pop" id="toolPop" role="menu" aria-label="도구 고르기"></div>
+  </div>
 </div>
-<div id="magScale">
-  <output for="magRange" id="magValue">100%</output>
-  <input id="magRange" type="range" min="50" max="100" step="5" value="100" aria-label="&#54869;&#45824; &#48176;&#50984;" aria-orientation="vertical">
-  <button type="button" id="magMinus" aria-label="&#52629;&#49548;" title="&#52629;&#49548;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M7 10h6m2 5 6 6"/></svg></button>
-</div>
+<div class="ex-hint guide guide-pen" role="status" aria-live="polite">위의 색 팔레트에서 색을 골라 주세요</div>
+<div id="tapeRequired" role="status" hidden>테이핑 작업을 먼저 완료해주세요</div>
+<div class="prop-tip" id="propTip" aria-hidden="true"></div>
+<div id="panStick" aria-label="작업판 이동"><span></span></div>
+<button type="button" id="touchBack">이전 (Esc)</button>
 <div class="esc-hint" id="escHint">esc를 누르면 돌아가요</div>
 <div class="final-veil" aria-hidden="true"></div>
-<div class="final-title" role="status" aria-live="polite"><strong>완성</strong><span>끌어서 이리저리 돌려 볼 수 있어요</span></div>
+<div class="final-title" role="status" aria-live="polite"><strong>완성</strong><span>끌어서 작품을 돌려 보세요</span></div>
 <div class="done-toast" id="doneToast" role="status" aria-live="polite">완성!</div>
 <button class="next-btn exhibit-btn" id="exhibitBtn" aria-label="벽에 전시하기">
   <span>전시하기</span>
   <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 6 9 2.8 12.5 6"/><rect x="2.5" y="6" width="13" height="9.5" rx="1.6"/><path d="m5 13 3-3 2 2 1.5-1.5L13 13"/></svg>
 </button>
 <div class="ex-hint" id="exHint" role="status" aria-live="polite">붙이고 싶은 곳을 클릭하세요</div>
-<div class="ex-hint guide guide-tape" role="status" aria-live="polite">테이프로 그림을 모두 덮었으면 esc를 누르세요</div>
+<div class="ex-hint guide guide-tape" role="status" aria-live="polite">테이프를 다 붙이면 다리미로 도구를 변경하세요</div>
 <div class="ex-hint guide guide-rot" role="status" aria-live="polite">테이프를 클릭한 채 끌면 회전할 수 있어요</div>
 <div class="mhint" id="mHint" aria-hidden="true" data-show="false">
   <div class="mh-trail"></div>
@@ -719,12 +1009,14 @@ body[data-bead="on"][data-view="close"] #soundToggle { right:calc(108px + env(sa
   <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 9.5 3.5 3.5 7.5-8"/></svg>
   <span>배치하기</span></button></div>
 <div class="done-toast" id="exToast" role="status" aria-live="polite">벽에 전시했어요</div>
+<div class="board-tip" id="boardTip" aria-hidden="true" data-show="false">작업 시작하기</div>
 <button class="next-btn" id="nextBtn" aria-label="다음 단계로">
   <span>다음</span>
   <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h11.5"/><path d="M10 4.5 14.5 9 10 13.5"/></svg>
 </button>
 
 <div class="dm" id="dm" role="dialog" aria-modal="true" aria-label="디자인 선택" data-open="false">
+  <div class="dm-stage">
   <div class="dm-win">
     <div class="dm-top">
       <div class="dm-tool">
@@ -741,47 +1033,38 @@ body[data-bead="on"][data-view="close"] #soundToggle { right:calc(108px + env(sa
           </svg>업로드</button>
         <div class="dm-tip" id="dmUploadTip" role="tooltip">새로운 디자인을 등록할 수 있어요</div>
       </div>
+      <button class="dm-start" id="dmStart"><span id="dmStartLabel">시작하기</span>
+        <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h17M15 7l6 6-6 6"/></svg>
+      </button>
       <button class="dm-close" id="dmClose" aria-label="디자인 창 닫기 (Esc)">✕</button>
     </div>
-    <div class="dm-body">
-      <div class="dm-left">
-        <span class="dm-cap">시안</span>
-        <canvas class="dm-preview" id="dmPreview" width="500" height="500" aria-label="완성된 모습 미리보기"></canvas>
-      </div>
-      <div class="dm-gridbox"><canvas id="dmGrid" aria-label="32×32 비즈 도안"></canvas></div>
-      <div class="dm-right">
-        <div class="ed-row" role="toolbar" aria-label="도안 다듬기">
-          <h3 class="dm-h" id="dmName">딸기</h3>
-          <div class="ed-tools">
-            <button class="ed-btn" id="edBrush" aria-pressed="false" aria-label="붓: 고른 색으로 칸 칠하기" title="붓">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4.5l5 5L10 19H5v-5z"/><path d="M12.5 6.5l5 5"/></svg></button>
-            <button class="ed-btn" id="edErase" aria-pressed="false" aria-label="지우개: 칸 비우기" title="지우개">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 19.5h11"/><path d="M4.6 14.6l8.8-8.8a2 2 0 0 1 2.8 0l2.5 2.5a2 2 0 0 1 0 2.8L11 19.5H8.5L4.6 15.6a.7.7 0 0 1 0-1z"/><path d="M9 10.2l5.3 5.3"/></svg></button>
-            <button class="ed-btn" id="edUndo" aria-label="되돌리기 (Ctrl+Z)" title="되돌리기 (Ctrl+Z)">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6.5 4 10.5l4 4"/><path d="M4 10.5h10a5.5 5.5 0 0 1 0 11h-2"/></svg></button>
-          </div>
-        </div>
-        <h3 class="dm-h">색 팔레트</h3>
-        <div class="pal-row" id="palRow">
-          <button class="pal-more" id="palMore" aria-expanded="false" aria-controls="palPop" aria-label="전체 색 팔레트 보기">+</button>
-          <div class="pal-pop" id="palPop" data-open="false">
-            <h4>색 팔레트</h4>
-            <div class="pal-all" id="palAll"></div>
-          </div>
-        </div>
-        <div class="dm-pickwrap">
-          <h3 class="dm-h">색 변경하기</h3>
-          <div class="dm-pickbox">
-            <canvas class="dm-picker" id="dmPicker" width="600" height="556" aria-label="색 고르기"></canvas>
-            <span class="pick-mark" id="pickMark" hidden></span>
-          </div>
-          <p class="dm-hint" id="dmHint">팔레트에서 바꿀 색을 먼저 골라 주세요.</p>
-        </div>
-        <button class="dm-start" id="dmStart"><span id="dmStartLabel">시작하기</span>
-          <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h17M15 7l6 6-6 6"/></svg>
-        </button>
+    <div class="dm-gridbox"><canvas id="dmGrid" aria-label="32×32 비즈 도안"></canvas><span class="ed-hover" id="edHover" hidden></span></div>
+    <div class="dm-palhead">
+      <h3 class="dm-h">색 팔레트</h3>
+      <button type="button" class="dm-help" id="dmHelp" aria-label="색 팔레트 도움말" aria-controls="dmHelpTip" aria-expanded="false">?</button>
+      <div class="dm-tip" id="dmHelpTip">색을 눌러 원하는 색으로 바꿔요.<br>색판의 ‘원래 색으로’ 버튼을 누르면 되돌릴 수 있어요.</div>
+    </div>
+    <div class="pal-row" id="palRow">
+      <button class="pal-more" id="palMore" aria-expanded="false" aria-controls="palPop" aria-label="전체 색 팔레트 보기">+</button>
+      <div class="pal-pop" id="palPop" data-open="false">
+        <h4>색 팔레트</h4>
+        <div class="pal-all" id="palAll"></div>
       </div>
     </div>
+    <p class="dm-hint" id="dmHint"></p>
+    <div hidden><h3 id="dmName">딸기</h3><canvas id="dmPreview" width="500" height="500"></canvas></div>
+  </div>
+  <!-- 창 바깥 오른쪽 도구 줄: 선택된 색 · 뒤로가기 · 지우개 · 연필 -->
+  <div class="dm-side" id="dmSide" role="toolbar" aria-label="도안 다듬기" aria-orientation="vertical">
+    <div class="ed-tool"><span class="ed-cur" id="edCur" tabindex="0" role="img" aria-label="선택된 색 없음" data-has="false"></span><span class="ed-tip" role="tooltip">선택된 색</span></div>
+    <div class="ed-tool"><button class="ed-btn" id="edUndo" aria-label="뒤로가기 (Ctrl+Z)">
+      <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7 4.5 11.5 9 16"/><path d="M4.5 11.5h10.5a6 6 0 0 1 0 12h-3"/></svg></button><span class="ed-tip" role="tooltip">뒤로가기 (ctrl + Z)</span></div>
+    <div class="ed-tool"><button class="ed-btn" id="edErase" aria-pressed="false" aria-label="색 지우기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 19.5h11"/><path d="M4.6 14.6l8.8-8.8a2 2 0 0 1 2.8 0l2.5 2.5a2 2 0 0 1 0 2.8L11 19.5H8.5L4.6 15.6a.7.7 0 0 1 0-1z"/><path d="M9 10.2l5.3 5.3"/></svg></button><span class="ed-tip" role="tooltip">색 지우기</span></div>
+    <div class="ed-tool"><button class="ed-btn" id="edBrush" aria-pressed="false" aria-label="색 수정하기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4.5l5 5L10 19H5v-5z"/><path d="M12.5 6.5l5 5"/></svg></button><span class="ed-tip" role="tooltip">색 수정하기</span></div>
+  </div>
+  </div>
 
     <!-- 업로드: 이미지 → 자르기 → 설정 → 도안 미리보기 → 저장 -->
     <div class="dm-panel cv" id="cvPanel" data-open="false" data-has="false" role="dialog" aria-modal="true" aria-labelledby="cvTitle">
@@ -789,8 +1072,8 @@ body[data-bead="on"][data-view="close"] #soundToggle { right:calc(108px + env(sa
       <label class="cv-drop" id="cvDrop">
         <input type="file" id="cvFile" accept="image/*" hidden>
         <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="9" width="36" height="30" rx="5"/><circle cx="17" cy="19" r="3.5"/><path d="m6 33 10-9 8 7 6-5 12 10"/></svg>
-        <strong>이미지를 끌어다 놓거나, 눌러서 고르세요</strong>
-        <span>Ctrl+V로 붙여 넣을 수도 있어요 · 이미지는 이 기기 안에서만 쓰여요</span>
+        <strong>이미지를 붙여넣거나 클릭해서 고르세요</strong>
+        <span>업로드한 이미지를 픽셀로 변환해줘요</span>
       </label>
       <div class="cv-body">
         <section class="cv-col">
@@ -839,6 +1122,16 @@ body[data-bead="on"][data-view="close"] #soundToggle { right:calc(108px + env(sa
     <div class="dm-panel" id="listPanel" data-open="false" role="dialog" aria-modal="true" aria-labelledby="lsTitle">
       <div class="pn-top"><h2 id="lsTitle">저장된 디자인</h2><button class="pn-close" id="lsClose" aria-label="닫기 (Esc)">✕</button></div>
       <div class="ls-grid" id="lsGrid"></div>
+    </div>
+
+  <!-- 색판: 팔레트 색(오른쪽 위로) 또는 연필(오른쪽 아래로) 옆에 뜸 -->
+  <div class="cp" id="cp" data-open="false" role="dialog" aria-label="색 고르기">
+    <div class="cp-sv" id="cpSv"><span class="cp-mark" id="cpMark"></span></div>
+    <button type="button" id="cpRestore" hidden>원래 색으로</button>
+    <div class="cp-row">
+      <button class="cp-drop" id="cpDrop" aria-label="화면에서 색 복사하기" title="색 복사하기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 6.5 3 3"/><path d="M16.2 4.2a2.1 2.1 0 0 1 3 3l-1.7 1.7-3-3z"/><path d="M14.5 6.5 6 15l-.6 3.1L4 19.5l.5.5 1.4-1.4L9 18l8.5-8.5"/></svg></button>
+      <div class="cp-hue" id="cpHue" role="slider" aria-label="색상" aria-valuemin="0" aria-valuemax="360" tabindex="0"><span class="cp-thumb" id="cpThumb"></span></div>
     </div>
   </div>
 </div>
@@ -906,13 +1199,13 @@ const workshopAudio = (() => {
   const button = document.getElementById('soundToggle');
   const recordings = JSON.parse(document.getElementById('studio-recordings').textContent);
   const buffers = new Map(), last = new Map(), voices = new Set();
-  let ctx, master, steamVoice, pan = 0, enabled = true;
+  let ctx, master, steamVoice, pendingSound, primed = false, pan = 0, enabled = true;
   try { enabled = localStorage.getItem('studio.sound') !== 'off'; } catch {}
   function syncButton() {
     button.setAttribute('aria-pressed', String(enabled));
     button.title = enabled ? '효과음 끄기' : '효과음 켜기';
   }
-  function unlock() {
+  function unlock(gesture) {
     if (!enabled || document.hidden) return;
     try {
       if (!ctx) {
@@ -923,7 +1216,16 @@ const workshopAudio = (() => {
         master.gain.value = .36;
         master.connect(ctx.destination);
       }
-      if (ctx.state !== 'running') ctx.resume().catch(() => {});
+      if (gesture && !primed) {
+        const source = ctx.createBufferSource();
+        source.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+        source.connect(master);
+        source.onended = () => source.disconnect();
+        source.start();
+        primed = true;
+      }
+      if (ctx.state !== 'running') ctx.resume().then(flushSound).catch(() => {});
+      else flushSound();
     } catch { /* Audio output can be unavailable on this device. */ }
   }
   // Keep file:// playback synchronous on the first gesture, with no codec startup delay.
@@ -1000,7 +1302,11 @@ const workshopAudio = (() => {
     return buffer;
   }
   function play(name, strength = 1, spacing = .026) {
-    if (!enabled || document.hidden || !master || ctx.state === 'closed' || strength < .01 || voices.size >= 12) return;
+    if (!enabled || document.hidden || ctx?.state === 'closed' || strength < .01 || voices.size >= 12) return;
+    if (ctx?.state !== 'running') {
+      pendingSound = { name, strength, spacing, time: performance.now() };
+      return;
+    }
     const now = ctx.currentTime;
     if (now - (last.get(name) ?? -Infinity) < spacing) return;
     last.set(name, now);
@@ -1017,6 +1323,12 @@ const workshopAudio = (() => {
     voices.add(source);
     source.onended = () => { voices.delete(source); source.disconnect(); gain.disconnect(); stereo?.disconnect(); };
     source.start();
+  }
+  function flushSound() {
+    if (ctx.state !== 'running' || !pendingSound) return;
+    const sound = pendingSound;
+    pendingSound = null;
+    if (performance.now() - sound.time < 400) play(sound.name, sound.strength, sound.spacing);
   }
   function getBuffer(name, variant) {
     const key = name + variant;
@@ -1045,6 +1357,7 @@ const workshopAudio = (() => {
     source.start();
   }
   function silence() {
+    pendingSound = null;
     if (!master) return;
     const now = ctx.currentTime;
     master.gain.cancelScheduledValues(now);
@@ -1053,21 +1366,23 @@ const workshopAudio = (() => {
     for (const voice of voices) voice.stop(now + .025);
     last.clear();
   }
-  function wake() {
-    unlock();
+  function wake(gesture = false) {
+    unlock(gesture);
     if (master && enabled && !document.hidden) master.gain.setTargetAtTime(.36, ctx.currentTime, .008);
   }
   button.addEventListener('click', () => {
     enabled = !enabled;
     try { localStorage.setItem('studio.sound', enabled ? 'on' : 'off'); } catch {}
     syncButton();
-    if (enabled) { wake(); play('switch'); } else silence();
+    if (enabled) { wake(true); play('switch'); } else silence();
   });
   function locate(e) { pan = Math.max(-.42, Math.min(.42, (e.clientX / innerWidth - .5) * .84)); }
-  window.addEventListener('pointerdown', e => { locate(e); wake(); }, true);
-  window.addEventListener('pointerup', unlock, true);
+  window.addEventListener('pointerdown', e => { locate(e); if (e.pointerType === 'mouse') wake(true); }, true);
+  window.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') wake(true); }, true);
+  window.addEventListener('touchend', () => wake(true), { capture: true, passive: true });
+  window.addEventListener('click', () => wake(true), true);
   window.addEventListener('pointermove', locate, { passive: true });
-  window.addEventListener('keydown', e => { if (!e.repeat) wake(); }, true);
+  window.addEventListener('keydown', e => { if (!e.repeat) wake(true); }, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) silence(); else if (ctx) wake(); });
   window.addEventListener('pagehide', silence);
   syncButton();
@@ -1089,6 +1404,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 const roots = [...document.body.children].filter(el =>
@@ -1096,12 +1412,28 @@ const roots = [...document.body.children].filter(el =>
   !el.matches('script,style,link,#loading,#soundToggle,#bootError'));
 const templates = roots.map(el => el.cloneNode(true));
 const initialData = {...document.body.dataset};
-function mountWorkshop(expanding = false) {
+function mountWorkshop(expanding = false, starting = false) {
 const lifetime = new AbortController();
+const compactTouch = matchMedia('(any-pointer: coarse) and (max-width: 500px), (any-pointer: coarse) and (max-height: 500px)');
 function listen(target, type, fn, options) {
   const opts = typeof options === 'boolean' ? {capture:options} : options;
   target.addEventListener(type, fn, {...opts, signal:lifetime.signal});
 }
+const isEditable = el => el instanceof HTMLElement &&
+  (el.matches('input, textarea') || el.isContentEditable);
+const isContactPointer = e => e.pointerType === 'touch' || e.pointerType === 'pen';
+listen(document, 'selectstart', e => {
+  if (!isEditable(e.target)) e.preventDefault();
+});
+let lastPointerType = '', lastPointerButton = -1;
+listen(document, 'pointerdown', e => { lastPointerType = e.pointerType; lastPointerButton = e.button; }, true);
+listen(document, 'contextmenu', e => {
+  const pointer = e.pointerType || lastPointerType;
+  const penContact = pointer === 'pen' && lastPointerButton === 0 && e.target === renderer.domElement;
+  if ((pointer !== 'touch' && !penContact) || isEditable(e.target)) return;
+  e.preventDefault();
+  e.stopPropagation();
+}, true);
 function watchSize(fn) {
   const observer = new ResizeObserver(fn);
   lifetime.signal.addEventListener('abort', () => observer.disconnect());
@@ -1198,8 +1530,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.05, 30);
 const CAM = new THREE.Vector3(0, 0.9, 2.15);
 
-// 후처리: 장면(MSAA) → 빛 번짐(1/4 해상도) → 톤 매핑
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 }));
+// 후처리: 장면 → 빛 번짐 → 톤 매핑·색 보정 → FXAA
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType }));
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 4, innerHeight / 4), 0, 0.85, 1.5);
 bloom.radius = 0.45;
@@ -1214,7 +1546,7 @@ const gradePass = new ShaderPass({
     void main() {
       vec4 c = texture2D(tDiffuse, vUv);
       vec2 q = vUv - 0.5; q.x *= uRes.x / uRes.y;
-      c.rgb *= mix(1.0 - uVig, 1.0, smoothstep(0.98, 0.28, length(q)));
+      c.rgb *= mix(1.0 - uVig, 1.0, (1.0 - smoothstep(0.28, 0.98, length(q))));
       c.rgb = mix(c.rgb, c.rgb * c.rgb * (3.0 - 2.0 * c.rgb), 0.16);          // 가운데 톤은 두고 양끝을 살짝 진하게
       c.rgb *= vec3(1.025, 1.0, 0.955);                                         // 따뜻하게
       float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
@@ -1223,6 +1555,8 @@ const gradePass = new ShaderPass({
     }`,
 });
 composer.addPass(gradePass);
+const edgePass = new ShaderPass(FXAAShader);
+composer.addPass(edgePass);
 
 
 /* ---------- 치수 (미터, 책상 윗면 y=0, 벽면 z=0) ---------- */
@@ -1230,18 +1564,43 @@ const ROOM = { halfW: 1.9, ceil: 2.6, front: 2.0 };
 const BOARD = { w: 1.0, h: 0.78, cy: 0.62, gap: 0.014, r: 0.026 };
 // 비즈보드: 한 변 S, 8×8 칸, 칸마다 4×4 핀 = 32×32 핀. 책상 가로 정중앙, 깊이 방향 가운데쯤
 const boardSizeKey = 'studio.boardSize';
+const workshopSelectionKey = 'studio.selection.v1';
+function readWorkshopSelection() {
+  const raw = gameStorage.getItem(workshopSelectionKey);
+  if (raw === null) return null;
+  const selection = JSON.parse(raw);
+  if (![32, 48, 64].includes(selection?.size) || !selection.designs ||
+      typeof selection.designs !== 'object' || Array.isArray(selection.designs)) {
+    throw new Error('Invalid workshop selection');
+  }
+  return selection;
+}
+let workshopSelection = null;
+try { workshopSelection = readWorkshopSelection(); } catch {}
 let DN = 32;
-try { if (gameStorage.getItem(boardSizeKey) === '48') DN = 48; } catch {}
+if (workshopSelection) DN = workshopSelection.size;
+else {
+  try { const savedSize = gameStorage.getItem(boardSizeKey); if (savedSize === '48' || savedSize === '64') DN = +savedSize; } catch {}
+}
 const layoutScale = DN / 32;
 const deskZ = z => z * layoutScale;
 const boardPitch = (.42 - 2 * .013) / 32;
 const BEAD = { S: boardPitch * DN + .026, z: deskZ(.36), t: 0.009, feet: 0.0025, border: 0.013, cells: DN / 4, per: 4 };
+// 판 크기별 책상 소품 자리. 32·48은 32 배치를 판 크기에 비례해 넓힘.
+// 64는 비례로 넓히면 무드등이 모니터 받침·기둥에, 다리미가 선반 상판에 박혀서 빈 자리로 따로 잡음 (앞뒤 순서는 32와 같음)
+function deskLayout(size) {
+  const s = size / 32, at = (x, z) => ({ x: x * s, z: z * s });
+  const L = { mat: at(-.029, .368), mood: at(-.42, .13), iron: at(.4, .11), tape: at(.342, .278), pen: at(.405, .5), case: at(-.43, .46), tweezers: at(.309, .625) };
+  if (size === 64) Object.assign(L, { mood: { x: -.84, z: .5 }, iron: { x: .8, z: .58 }, tape: { x: .64, z: .84 }, pen: { x: .84, z: 1 } });
+  return L;
+}
+const DESK = deskLayout(DN);
 // 비즈판 밑에 까는 둥근 데스크 패드
-const MAT = { w: .57 * layoutScale, d: .53 * layoutScale, r: .14 * layoutScale, t: .0015, x: -.029 * layoutScale, z: deskZ(.368) };
+const MAT = { w: .57 * layoutScale, d: .53 * layoutScale, r: .14 * layoutScale, t: .0015, x: DESK.mat.x, z: DESK.mat.z };
 const DESK_D = 1.7;
-const IRON = { x: 0.4 * layoutScale, z: deskZ(0.11), L: 0.26, yaw: 0.06 };   // 미니 다리미: 책상 오른쪽 뒤(클로즈업에서 오른쪽 위), 앞코가 오른쪽
-const PEN = { x: 0.405 * layoutScale, z: deskZ(0.5), L: 0.25, yaw: 1.855 };   // 비즈 펜: 보드 오른쪽, 머리가 왼쪽 뒤·팁이 오른쪽 앞 (클로즈업 이미지 기준)
-const CASE = { x: -0.43 * layoutScale, z: deskZ(0.46), W: 0.26, yaw: -1.234 };   // 비즈 케이스: 보드 왼쪽, 긴 변이 앞뒤로 70° 돌아감, 고리 탭이 보드 쪽
+const IRON = { x: DESK.iron.x, z: DESK.iron.z, L: 0.26, yaw: 0.06 };   // 미니 다리미: 책상 오른쪽 뒤(클로즈업에서 오른쪽 위), 앞코가 오른쪽
+const PEN = { x: DESK.pen.x, z: DESK.pen.z, L: 0.25, yaw: 1.855 };   // 비즈 펜: 보드 오른쪽, 머리가 왼쪽 뒤·팁이 오른쪽 앞 (클로즈업 이미지 기준)
+const CASE = { x: DESK.case.x, z: DESK.case.z, W: 0.26, yaw: -1.234 };   // 비즈 케이스: 보드 왼쪽, 긴 변이 앞뒤로 70° 돌아감, 고리 탭이 보드 쪽
 
 /* ---------- 간접광 가림(AO) 텍스처: 벽 ---------- */
 const WALL = { x0: -ROOM.halfW, x1: ROOM.halfW, y0: -0.05, y1: 2.65 };
@@ -1528,7 +1887,7 @@ scene.add(beadBoard);
 /* ---------- 무드등: 세로 주름 갓 + 나무 받침, 책상 왼쪽 뒤 ---------- */
 // 레퍼런스 사진에서 잰 비율: 갓 높이/폭 1.27, 옆선은 수직 직선, 위아래 모서리만 둥금,
 // 입구 지름 66%, 갓 아래 끝 78%, 받침 폭 74%
-const MOOD = { x: -0.42 * layoutScale, z: deskZ(0.13), R: 0.085, H: 0.216, open: 0.66, bottom: 0.78,
+const MOOD = { x: DESK.mood.x, z: DESK.mood.z, R: 0.085, H: 0.216, open: 0.66, bottom: 0.78,
   topCorner: 0.54, botCorner: 0.42,          // 둥근 모서리의 세로 길이 (R 배수)
   baseR: 0.063, baseH: 0.017, ribs: 120, wall: 0.0026, power: 1.8 };
 function seeded(seed) { return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -1847,7 +2206,7 @@ function revolve(segments, N, uvFn) {
   g.setIndex(idx);
   return g;
 }
-const TAPE = { x: 0.342 * layoutScale, z: deskZ(0.278), R: 0.0847, yaw: 0.4 };   // 클로즈업 이미지의 동그라미 크기에 맞추고, 다리미 바닥과 6mm 띄움
+const TAPE = { x: DESK.tape.x, z: DESK.tape.z, R: 0.0847, yaw: 0.4 };   // 클로즈업 이미지의 동그라미 크기에 맞추고, 다리미 바닥과 6mm 띄움
 const tapeMats = {
   paper: crepeMaterial({ color: 0xf2dfad, roughness: 0.86 }),
   kraft: new THREE.MeshStandardMaterial({ color: 0xa68c72, roughness: 0.9 }),
@@ -2251,18 +2610,19 @@ const sky = new THREE.DirectionalLight(0xffffff, 2);   // 해 또는 달
 const SKY_TARGET = new THREE.Vector3(0, 0.55, 0.45);
 sky.target.position.copy(SKY_TARGET);
 sky.castShadow = true;
-sky.shadow.mapSize.set(1024, 1024);          // 햇살 무늬는 은은하게: 그림자 지도를 성기게 하고 넓게 흐림
+const shadowSize = compactTouch.matches ? 512 : 1024;
+sky.shadow.mapSize.set(shadowSize, shadowSize);
 Object.assign(sky.shadow.camera, { left: -2.1, right: 2.1, top: 2.1, bottom: -2.1, near: 0.5, far: 20 });
 sky.shadow.bias = -0.0004;
 sky.shadow.normalBias = 0.003;
-sky.shadow.radius = 9; sky.shadow.blurSamples = 16; sky.shadow.autoUpdate = false;
+sky.shadow.intensity = .52; sky.shadow.radius = 13; sky.shadow.blurSamples = 16; sky.shadow.autoUpdate = false;
 scene.add(sky, sky.target);
 
 const lamp = new THREE.SpotLight(0xe7e9f6, 0, 0, 0.85, 0.9, 2);  // 밤에 비즈 색을 읽기 위한 은은한 보조광
 lamp.position.set(0.35, 2.45, 1.7);
 lamp.target.position.set(0, 0.35, 0);
 lamp.castShadow = true;
-lamp.shadow.mapSize.set(1024, 1024);
+lamp.shadow.mapSize.set(shadowSize, shadowSize);
 lamp.shadow.bias = -0.0005;
 lamp.shadow.normalBias = 0.003;
 lamp.shadow.radius = 10; lamp.shadow.blurSamples = 12; lamp.shadow.autoUpdate = false; lamp.shadow.needsUpdate = true;
@@ -2301,12 +2661,12 @@ const SKY_STOPS = [
   [-14, '#8e9bb5', '#5d5360', 0.44],
   [-6,  '#989eb7', '#6b5b60', 0.50],
   [0,   '#c5adab', '#9a8175', 0.65],
-  [8,   '#e6e1dd', '#c0a388', 0.82],
-  [30,  '#eff0f4', '#d2baa0', 0.98],
-  [90,  '#f2f4f8', '#d7c1a8', 1.05],
+  [8,   '#f1ede8', '#d6c9bb', 1.25],
+  [30,  '#f5f6fb', '#dfd6cb', 1.48],
+  [90,  '#f6f8fc', '#e1d9d0', 1.55],
 ];
 const SUN_STOPS = [
-  [0,  '#ff7a3c'], [5, '#ffa864'], [14, '#ffcf9e'], [35, '#ffe9d2'], [90, '#fff3e6'],
+  [0,  '#ff7a3c'], [5, '#ffc39a'], [14, '#ffe7cf'], [35, '#fff3e7'], [90, '#fff3e6'],
 ];
 const MOON_DIR = new THREE.Vector3(0.7, 0.55, 0.45).normalize();
 
@@ -2399,7 +2759,9 @@ function placeCamera() {
   // 돋보기 확대: 보드 중심 위에서, 고른 영역 둘레로 내려오며(orbit) 다가가 비스듬히(약 48°) 바라봄
   const z = easeIO(zoomV.t);
   if (z > 0) {
-    const halfW = FR.close.r, dist = (MAG_SIZE / 0.55) / (2 * halfW * zoomV.scale);
+    const half = compactTouch.matches ? Math.min(FR.close.r, FR.close.t) : FR.close.r;
+    const fill = compactTouch.matches ? .76 : .55;
+    const dist = MAG_SIZE / (2 * half * fill * zoomV.scale);
     const tgt = _zt.lerpVectors(C, zoomV.center, z), rr = THREE.MathUtils.lerp(CH, dist, z), ph = THREE.MathUtils.lerp(Math.PI / 2, 0.84, z);
     camera.position.set(tgt.x, tgt.y + rr * Math.sin(ph), tgt.z + rr * Math.cos(ph));
     _f.subVectors(tgt, camera.position).normalize(); _bz.copy(_f).negate(); _by.crossVectors(_bz, _bx);
@@ -2439,6 +2801,7 @@ function fitCamera() {
   WALLV.dist = Math.max(BOARD.h / 2 / WALLV.fill, (BOARD.w / 2 + 0.03) / aspect) / th;
   renderer.setSize(innerWidth, innerHeight);
   composer.setSize(innerWidth, innerHeight);
+  edgePass.uniforms.resolution.value.set(1 / innerWidth, 1 / innerHeight);
   gradePass.uniforms.uRes.value.set(innerWidth, innerHeight);
   bloom.setSize(Math.round(innerWidth / 2), Math.round(innerHeight / 2));   // 빛 번짐은 1/4 해상도로 계산
   placeCamera();
@@ -2467,7 +2830,7 @@ function applyMood() {
   // 빛 번짐: 밝은 곳만 은은하게 퍼진다. 낮에는 햇빛 자국이 번지지 않도록 기준을 높인다
   bloom.strength = m * 0.06 * night;
   bloom.threshold = 1.35;
-  bloom.enabled = bloom.strength > 0.01;
+  bloom.enabled = !compactTouch.matches && bloom.strength > 0.01;
   const ambientBounce = baseBounce + m * (0.012 + 0.10 * night);
   // Estimate light in the shadowed work area using the sky, reflected light and both lamps.
   // The lamp weights account for their distance and angle to the work surface.
@@ -2526,12 +2889,25 @@ const boardHalo = [boardGlow(MAT.t + 0.0015, 0.034, 0.004, 0.1, 1.5), boardGlow(
 const boardHit = new THREE.Mesh(new THREE.BoxGeometry(BEAD.S + 0.05, 0.03, BEAD.S + 0.02), new THREE.MeshBasicMaterial());
 boardHit.position.set(0, 0.012, BEAD.z); boardHit.visible = false; scene.add(boardHit);
 let boardHover = false, glowLevel = 0;
+const boardTip = document.getElementById('boardTip'), _bt = new THREE.Vector3();
+function placeBoardTip() {   // 화면에 보이는 비즈판 윗변 가운데 바로 위에 안내를 둠
+  let top = Infinity;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    _bt.set(sx * BEAD.S / 2, 0.03, BEAD.z + sz * BEAD.S / 2).project(camera);
+    top = Math.min(top, (1 - _bt.y) / 2 * innerHeight);
+  }
+  _bt.set(0, 0.03, BEAD.z).project(camera);
+  boardTip.style.left = clamp((_bt.x + 1) / 2 * innerWidth, 90, innerWidth - 90) + 'px';
+  boardTip.style.top = clamp(top - 12, 60, innerHeight - 16) + 'px';
+}
 function hitTest(e, obj) {
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
   return ray.intersectObject(obj, false).length > 0;
 }
 const inRoom = () => view.target === 0 && view.t === 0 && ex.mode === 'none' && !gallery.open && !wallV.t;
+document.getElementById('phoneWorkshop').addEventListener('click', () => { if (inRoom()) goView(1); });
+document.getElementById('phoneGallery').addEventListener('click', () => { if (inRoom()) openGallery(); });
 listen(renderer.domElement, 'pointermove', e => {
   const lamp = overLamp(e);
   boardHover = inRoom() && !lamp && hitTest(e, boardHit);
@@ -2566,6 +2942,7 @@ function goView(target) {
     needRender = true;
   }
 }
+document.getElementById('touchBack').addEventListener('click', () => window.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', code:'Escape', bubbles:true, cancelable:true})));
 document.getElementById('backBtn').addEventListener('click', () => goView(0));
 listen(window, 'keydown', e => {   // 디자인 창이 열려 있으면 Esc는 창이 먼저 씀
   if (e.key === 'Escape' && !e.defaultPrevented && document.getElementById('dm').dataset.open !== 'true' && penSel < 0 && !magMode && view.target === 1) goView(0);   // 색을 고른 상태면 Esc는 펜 내려놓기가 먼저
@@ -2587,12 +2964,30 @@ const facingSel = document.getElementById('facing');
 const placeNote = document.getElementById('placeNote');
 const workKeys = new Set(['studio.work','beads.board.v1','beads.heat.v1','tape.strips.v1','finale.v1']);
 function workKey(key, size = DN) {
-  return size === 48 && workKeys.has(key) ? key + '.48' : key;
+  return (size === 48 || size === 64) && workKeys.has(key) ? key + '.' + size : key;
 }
+const unreadableStorage = new Set();
+const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const store = {
   get(k) { try { return gameStorage.getItem(workKey(k)); } catch { return null; } },
-  set(k, v) { try { gameStorage.setItem(workKey(k), v); return true; } catch { return false; } },
+  json(k, fallback, valid) {
+    const key = workKey(k);
+    try {
+      const raw = gameStorage.getItem(key);
+      if (raw === null) return fallback;
+      const value = JSON.parse(raw);
+      if (valid(value)) return value;
+    } catch {}
+    unreadableStorage.add(key);
+    return fallback;
+  },
+  set(k, v) {
+    const key = workKey(k);
+    if (unreadableStorage.has(key)) return false;
+    try { gameStorage.setItem(key, v); return true; } catch { return false; }
+  },
 };
+const workLoadFailed = () => [...workKeys].some(key => unreadableStorage.has(workKey(key)));
 function setPlace(lat, lon, name, note) {
   place.lat = lat; place.lon = lon; place.name = name;
   placeNote.textContent = note;
@@ -2738,11 +3133,8 @@ function makeSampleDesign() {
 }
 const DSTORE = 'design.sample.v1';
 function loadSample() {
-  try {
-    const s = JSON.parse(store.get(DSTORE) || 'null');
-    if (s && Array.isArray(s.pal) && typeof s.cells === 'string' && s.cells.length === sampleSize * sampleSize)
-      return { pal: s.pal, cells: Uint8Array.from(s.cells, ch => ch === '.' ? 255 : parseInt(ch, 36)), n: sampleSize };
-  } catch {}
+  const s = store.json(DSTORE, null, value => value === null || validDesign(value, sampleSize));
+  if (s) return { pal: s.pal, cells: Uint8Array.from(s.cells, ch => ch === '.' ? 255 : parseInt(ch, 36)), n: sampleSize };
   return Object.assign(makeSampleDesign(), { n: sampleSize });
 }
 function saveSample(d) { store.set(DSTORE, JSON.stringify({ pal: d.pal, cells: Array.from(d.cells, v => v === 255 ? '.' : v.toString(36)).join('') })); }
@@ -2750,20 +3142,41 @@ function saveSample(d) { store.set(DSTORE, JSON.stringify({ pal: d.pal, cells: A
 const LSTORE = 'designs.v1', CURSTORE = 'design.current';
 const encCells = cells => Array.from(cells, v => v === 255 ? '.' : v.toString(36)).join('');
 const decCells = s => Uint8Array.from(s, ch => ch === '.' ? 255 : parseInt(ch, 36));
-let designs = [];
-try { const a = JSON.parse(store.get(LSTORE) || '[]'); if (Array.isArray(a)) designs = a.filter(d => d && d.id && Array.isArray(d.pal) && typeof d.cells === 'string' && d.cells.length === (d.n || 32) ** 2); } catch {}
+function validDesign(value, size) {
+  return isRecord(value) && Array.isArray(value.pal) && value.pal.every(color => typeof color === 'string') &&
+    typeof value.cells === 'string' && value.cells.length === size ** 2;
+}
+let designs = store.json(LSTORE, [], Array.isArray).filter(value => {
+  if (value?.id && validDesign(value, value.n || 32)) return true;
+  unreadableStorage.add(LSTORE);
+  return false;
+});
 let curId = store.get(CURSTORE) || 'sample';
 if (curId !== 'sample' && !designs.some(d => d.id === curId)) curId = 'sample';
+function designFitsBoard(id, size) {
+  if (id === 'sample') return size === 32;
+  return designs.some(d => d.id === id && (d.n || 32) === size);
+}
+const savedDesignId = workshopSelection?.designs[DN];
+let workDesignId = savedDesignId ?? (designFitsBoard(curId, DN) ? curId : null);
+if (designFitsBoard(workDesignId, DN)) curId = workDesignId;
 function designById(id) {
   if (id === 'sample') return loadSample();
   const it = designs.find(d => d.id === id); return it ? { pal: it.pal.slice(), cells: decCells(it.cells), n: it.n || 32 } : loadSample();
 }
 function saveDesigns() {                    // 저장 공간이 모자라면 false
-  try { gameStorage.setItem(LSTORE, JSON.stringify(designs)); return true; } catch { return false; }
+  return store.set(LSTORE, JSON.stringify(designs));
 }
 let design = designById(curId);
+let workDesign;
+function loadWorkDesign() {
+  workDesign = designFitsBoard(workDesignId, DN)
+    ? workDesignId === curId ? design : designById(workDesignId)
+    : { n: DN, pal: [], cells: [], count: [] };
+  if (workDesign !== design) tidyPalette(workDesign);
+}
 
-const dm = $('dm'), dmGrid = $('dmGrid'), dmPreview = $('dmPreview'), dmPicker = $('dmPicker');
+const dm = $('dm'), dmGrid = $('dmGrid'), dmPreview = $('dmPreview'), dmWin = dm.querySelector('.dm-win'), dmSide = $('dmSide');
 const palRow = $('palRow'), palMore = $('palMore'), palPop = $('palPop'), palAll = $('palAll'), dmHint = $('dmHint');
 // 같은 색이 둘 이상이면 하나로 합치고, 안 쓰는 색은 뺀 뒤 많이 쓰인 순서로 정렬
 function tidyPalette(d) {
@@ -2780,10 +3193,16 @@ tidyPalette(design);
 
 // 격자: 칸마다 비즈 하나. 4칸마다 조금 진한 선 (실제 비즈보드의 칸 나눔과 같음)
 function drawGrid() {
-  // 격자 상자(셀)의 가로·세로 중 짧은 쪽에 맞춘 정사각형 → 창 크기가 어떻든 넘치지 않음
-  const box = dmGrid.parentElement, dpr = Math.min(2, devicePixelRatio || 1);
-  const css = Math.max(64, Math.floor(Math.min(box.clientWidth, box.clientHeight)));
+  const box = dmGrid.parentElement, dpr = Math.min(2, devicePixelRatio || 1), narrow = innerWidth <= 820;
+  const outer = getComputedStyle(dm), win = getComputedStyle(dmWin);
+  const paddingX = style => parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+  const maxW = Math.max(64, dm.clientWidth - paddingX(outer) - paddingX(win) - (narrow ? 0 : dmSide.offsetWidth + 16) - 4);
+  const panelWidth = narrow ? Math.min(560, maxW) : Math.min(maxW, Math.max(460, box.clientHeight));
+  dmWin.style.setProperty('--gs', `${panelWidth}px`);
+  const css = Math.max(64, Math.floor(Math.min(box.clientHeight, maxW, narrow ? 560 : Infinity)));
+  if (!narrow) dmSide.style.marginTop = `${box.offsetTop}px`;      // 도구 줄 윗줄을 격자 윗줄에 맞춤
   dmGrid.style.width = dmGrid.style.height = `${css}px`;
+  updateDesignZoom();
   const S = Math.round(css * dpr);
   if (dmGrid.width !== S) { dmGrid.width = S; dmGrid.height = S; }
   const G = design.n || 32, g = dmGrid.getContext('2d'), c = S / G;
@@ -2793,8 +3212,8 @@ function drawGrid() {
     g.fillStyle = v === 255 ? '#e2ddd7' : design.pal[v];
     g.fillRect(x * c, y * c, c + 0.5, c + 0.5);
   }
-  for (let k = 0; k <= G; k++) {                   // 4칸마다 진한 선, 64칸 도안은 판 이음새(32칸)마다 더 진하게
-    const seam = G === 64 && k === 32, strong = k % BEAD.per === 0, lw = seam ? Math.max(2.5, dpr * 2) : strong ? Math.max(1.5, dpr * 1.2) : 1;
+  for (let k = 0; k <= G; k++) {                   // 4칸마다 진한 선 (64칸도 한 장의 판이라 이음새 선 없음)
+    const strong = k % BEAD.per === 0, lw = strong ? Math.max(1.5, dpr * 1.2) : 1;
     const p = clamp(Math.round(k * c) + (strong ? 0 : 0.5), lw / 2, S - lw / 2);      // 바깥 테두리도 캔버스 안에 그려지게
     g.strokeStyle = strong ? 'rgba(47, 38, 32, 0.7)' : 'rgba(47, 38, 32, 0.32)';
     g.lineWidth = lw;
@@ -2815,90 +3234,151 @@ function drawPreview(cnv = dmPreview, d = design) {
     g.fillStyle = col.clone().multiplyScalar(0.55).getStyle(THREE.SRGBColorSpace); g.beginPath(); g.arc(px, py, c * 0.17, 0, 7); g.fill();
   }
 }
-// 팔레트: 줄에는 많이 쓰인 4색, + 를 누르면 전체 색
-let activeSw = -1, origHex = null;
+// 팔레트: 줄에는 많이 쓰인 8색, + 를 누르면 전체 색.
+// 색을 누르면 그 색 오른쪽 위에 색판이 뜨고, 색판에서 누른 색으로 그 색의 칸이 한 번에 바뀜. 우클릭은 바꾸기 전 색으로
+const PAL_ROW = 8;
+const cpEl = $('cp'), cpSv = $('cpSv'), cpMark = $('cpMark'), cpHue = $('cpHue'), cpThumb = $('cpThumb'), cpDrop = $('cpDrop'), edCur = $('edCur');
+const cp = { open: false, target: '', i: -1, anchor: null, orig: null, base: null, h: 0, s: 0, v: 1 };
+const origOf = new Map();       // 바꾼 색(소문자 hex) → 처음 색. 우클릭으로 되돌릴 때 씀 (다른 도안을 고르면 비움)
+let edPenHex = null;              // 연필로 칠할 색 (1번 '선택된 색')
 function swatch(i) {
   const b = document.createElement('button');
   b.className = 'sw'; b.style.background = design.pal[i]; b.dataset.i = i;
-  b.setAttribute('aria-pressed', String(i === activeSw));
+  b.setAttribute('aria-pressed', String(cp.open && cp.target === 'pal' && cp.i === i));
   b.setAttribute('aria-label', `${design.pal[i]} (${design.count[i]}칸)`); b.title = `${design.count[i]}칸`;
-  b.addEventListener('click', e => { e.stopPropagation(); setActive(activeSw === i ? -1 : i); });
+  b.addEventListener('click', e => { e.stopPropagation(); if (cp.open && cp.target === 'pal' && cp.i === i) cpClose(); else cpOpen('pal', b, i); });
+  b.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); revertColor(i); });
   return b;
 }
 function renderPalette() {
   palRow.querySelectorAll(':scope > .sw, :scope > .pal-empty').forEach(n => n.remove());
   const n = design.pal.length;
   if (!n) { const p = document.createElement('span'); p.className = 'pal-empty'; p.textContent = '도안이 없어요'; palRow.insertBefore(p, palMore); }
-  for (let i = 0; i < Math.min(4, n); i++) palRow.insertBefore(swatch(i), palMore);
-  palMore.hidden = n === 0;
+  for (let i = 0; i < Math.min(PAL_ROW, n); i++) palRow.insertBefore(swatch(i), palMore);
+  palMore.hidden = n <= PAL_ROW;
   palAll.replaceChildren(...design.pal.map((_, i) => swatch(i)));
 }
 function paintSwatches(i, hex) { document.querySelectorAll(`.sw[data-i="${i}"]`).forEach(b => { b.style.background = hex; }); }
-function setActive(i) {
-  if (activeSw >= 0 && origHex) { design.pal[activeSw] = origHex; paintSwatches(activeSw, origHex); }   // 고르다 만 색은 되돌림
-  activeSw = i; origHex = i >= 0 ? design.pal[i] : null;
-  document.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.i === i)));
-  dmPicker.dataset.active = String(i >= 0);
-  origPos = i >= 0 ? locateColor(origHex) : null;          // 색판에서 지금 색의 위치를 원으로 표시
-  if (origPos) markAt(origPos.fx, origPos.fy); else pickMark.hidden = true;
-  dmHint.textContent = i >= 0 ? '아래 색판에서 바꿀 색을 눌러 주세요.' : (design.pal.length ? '팔레트에서 바꿀 색을 먼저 골라 주세요.' : '');
-  drawGrid(); drawPreview();
+function showCur(hex) {         // 1번 '선택된 색': 없으면 점선 빈 칸, 있으면 그 색으로 채움
+  edCur.dataset.has = String(!!hex);
+  if (hex) edCur.style.setProperty('--c', hex);
+  edCur.setAttribute('aria-label', hex ? `선택된 색 ${hex}` : '선택된 색 없음');
 }
-// 색판: 가로 = 색상, 세로 = 밝기(위 밝음 → 아래 어두움), 오른쪽 끝 = 흰색~검정
-function drawPicker() {
-  const W = dmPicker.width, H = dmPicker.height, g = dmPicker.getContext('2d'), gw = W * 0.9;
-  const hue = g.createLinearGradient(0, 0, gw, 0);
-  for (let k = 0; k <= 12; k++) hue.addColorStop(k / 12, `hsl(${k * 30}, 88%, 52%)`);
-  g.fillStyle = hue; g.fillRect(0, 0, gw, H);
-  const lit = g.createLinearGradient(0, 0, 0, H);
-  lit.addColorStop(0, 'rgba(255,255,255,1)'); lit.addColorStop(0.08, 'rgba(255,255,255,0.85)'); lit.addColorStop(0.5, 'rgba(255,255,255,0)');
-  lit.addColorStop(0.5, 'rgba(0,0,0,0)'); lit.addColorStop(0.94, 'rgba(0,0,0,0.85)'); lit.addColorStop(1, 'rgba(0,0,0,1)');
-  g.fillStyle = lit; g.fillRect(0, 0, gw, H);
-  const gray = g.createLinearGradient(0, 0, 0, H); gray.addColorStop(0, '#ffffff'); gray.addColorStop(1, '#000000');
-  g.fillStyle = gray; g.fillRect(gw, 0, W - gw, H);
-  pickData = g.getImageData(0, 0, W, H).data;
+// 색 변환 (색상 h 0~360, 채도 s·명도 v 0~1)
+function hsvHex(h, s, v) {
+  const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return '#' + [f(5), f(3), f(1)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
 }
-let pickData = null, origPos = null;
-const pickMark = $('pickMark');
-function markAt(fx, fy) { pickMark.style.left = `${clamp(fx, 0, 1) * 100}%`; pickMark.style.top = `${clamp(fy, 0, 1) * 100}%`; pickMark.hidden = false; }
-// 색판에서 주어진 색과 가장 가까운 지점 (2픽셀 간격으로 훑음)
-function locateColor(hex) {
-  const c = parseInt(hex.slice(1), 16), r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, W = dmPicker.width, H = dmPicker.height;
-  let best = Infinity, bx = 0, by = 0;
-  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) {
-    const k = (y * W + x) * 4, dr = pickData[k] - r, dg = pickData[k + 1] - g, db = pickData[k + 2] - b, d = dr * dr * 3 + dg * dg * 4 + db * db * 2;
-    if (d < best) { best = d; bx = x; by = y; }
-  }
-  return { fx: (bx + 0.5) / W, fy: (by + 0.5) / H };
+function hexHsv(hex) {
+  const c = parseInt(hex.slice(1), 16), r = (c >> 16 & 255) / 255, g = (c >> 8 & 255) / 255, b = (c & 255) / 255, mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+  let h = 0; if (d) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: h * 60, s: mx ? d / mx : 0, v: mx };
 }
-function pickAt(e) {
-  const r = dmPicker.getBoundingClientRect(), fx = clamp((e.clientX - r.left) / r.width, 0, 0.9999), fy = clamp((e.clientY - r.top) / r.height, 0, 0.9999);
-  const k = (Math.floor(fy * dmPicker.height) * dmPicker.width + Math.floor(fx * dmPicker.width)) * 4;
-  return { hex: '#' + [pickData[k], pickData[k + 1], pickData[k + 2]].map(v => v.toString(16).padStart(2, '0')).join(''), fx, fy };
+const sameHex = (a, b) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
+// 색판 열기: 팔레트 색은 오른쪽 위로, 연필은 오른쪽 아래로
+function cpOpen(target, anchor, i = -1) {
+  if (cp.open) cpClose();
+  const hex = target === 'pal' ? design.pal[i] : edPenHex;
+  Object.assign(cp, { open: true, target, i, anchor, orig: hex, base: hex }, hex ? hexHsv(hex) : { h: 0, s: 0, v: 1 });
+  $('cpRestore').hidden = target !== 'pal' || !origOf.has(hex.toLowerCase());
+  cpDraw(); cpEl.dataset.dir = target === 'pal' ? 'up' : 'down';
+  const a = anchor.getBoundingClientRect(), w = cpEl.offsetWidth, h = cpEl.offsetHeight;
+  const x = clamp(a.right - 4, 8, innerWidth - w - 8), y = clamp(target === 'pal' ? a.top - h + 4 : a.bottom - 4, 8, innerHeight - h - 8);
+  cpEl.style.left = x + 'px'; cpEl.style.top = y + 'px'; cpEl.dataset.open = 'true';
+  document.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-pressed', String(target === 'pal' && +b.dataset.i === i)));
 }
-dmPicker.addEventListener('pointermove', e => {           // 움직이는 대로 원이 따라가고, 고른 팔레트 칸(과 도안)이 바로 바뀜
-  if (activeSw < 0) return;
-  const p = pickAt(e); markAt(p.fx, p.fy);
-  design.pal[activeSw] = p.hex; paintSwatches(activeSw, p.hex); drawGrid(); drawPreview();
+function cpDraw() {
+  cpEl.style.setProperty('--h', cp.h.toFixed(1));
+  cpMark.style.left = `${cp.s * 100}%`; cpMark.style.top = `${(1 - cp.v) * 100}%`; cpThumb.style.left = `${cp.h / 360 * 100}%`;
+}
+function cpPreview(hex) {        // 색판 위에서 고르는 동안: 팔레트 색이면 도안이, 연필이면 1번 칸이 바로 바뀜
+  if (cp.target === 'pal') { if (!hex) return; design.pal[cp.i] = hex; paintSwatches(cp.i, hex); drawGrid(); }
+  else showCur(hex);
+}
+function cpShut() { trackingSV = false; cp.open = false; cpEl.dataset.open = 'false'; delete dm.dataset.copy; document.querySelectorAll('.sw[aria-pressed="true"]').forEach(b => b.setAttribute('aria-pressed', 'false')); }
+function cpClose() {             // 고르지 않고 닫으면 원래 색으로
+  if (!cp.open) return;
+  cpPreview(cp.orig); cpShut();
+}
+function cpCommit(hex) {         // 누른 색으로 확정하고 색판을 닫음
+  if (!cp.open) return;
+  const { target, i, orig } = cp; cpShut();
+  if (target === 'pen') { edPenHex = hex; showCur(hex); return; }
+  design.pal[i] = orig; paintSwatches(i, orig);
+  if (sameHex(hex, orig)) { drawGrid(); return; }
+  pushUndo();
+  const first = origOf.get(orig.toLowerCase()) || orig;
+  origOf.delete(orig.toLowerCase());
+  const merges = design.pal.some((h, k) => k !== i && sameHex(h, hex));   // 다른 색과 같아져 합쳐지면 따로 되돌릴 수 없음 (뒤로가기는 됨)
+  if (!merges && !sameHex(first, hex)) origOf.set(hex.toLowerCase(), first);
+  design.pal[i] = hex;
+  tidyPalette(design); saveCurrent(); renderPalette(); drawGrid(); drawPreview(); refreshBeadBar();
+}
+$('cpRestore').addEventListener('click', () => revertColor(cp.i));
+function revertColor(i) {        // 우클릭: 이 색을 바꾸기 전 처음 색으로
+  cpClose();
+  const hex = design.pal[i], first = hex && origOf.get(hex.toLowerCase());
+  if (!first) return;
+  pushUndo(); origOf.delete(hex.toLowerCase());
+  design.pal[i] = first;
+  tidyPalette(design); saveCurrent(); renderPalette(); drawGrid(); drawPreview(); refreshBeadBar();
+}
+function svAt(e) { const r = cpSv.getBoundingClientRect(); return { s: clamp((e.clientX - r.left) / r.width, 0, 1), v: 1 - clamp((e.clientY - r.top) / r.height, 0, 1) }; }
+let trackingSV = false;
+cpSv.addEventListener('pointerenter', () => { trackingSV = true; });
+function previewSV(e) {
+  if (!cp.open || !trackingSV || hueDrag || cpHue.contains(e.target) || cpDrop.contains(e.target)) return;
+  Object.assign(cp, svAt(e));
+  cpDraw();
+  cpPreview(hsvHex(cp.h, cp.s, cp.v));
+}
+listen(window, 'pointermove', previewSV);
+cpSv.addEventListener('pointerdown', e => {
+  if (!cp.open || e.button !== 0) return;
+  trackingSV = true;
+  cpSv.setPointerCapture(e.pointerId);
+  previewSV(e);
 });
-dmPicker.addEventListener('pointerleave', () => {          // 색판 밖으로 나가면 원래 색과 그 위치로 돌아감
-  if (activeSw < 0) return;
-  if (origPos) markAt(origPos.fx, origPos.fy);
-  design.pal[activeSw] = origHex; paintSwatches(activeSw, origHex); drawGrid(); drawPreview();
+cpSv.addEventListener('pointerup', e => {
+  if (!cp.open || !cpSv.hasPointerCapture(e.pointerId)) return;
+  const p = svAt(e);
+  cpCommit(hsvHex(cp.h, p.s, p.v));
 });
-dmPicker.addEventListener('click', e => {                 // 누르면 그 색으로 확정하고 활성 상태를 모두 풂
-  if (activeSw < 0) return;
-  design.pal[activeSw] = pickAt(e).hex; origHex = null; activeSw = -1;
-  tidyPalette(design); saveCurrent();
-  renderPalette(); setActive(-1);
+let hueDrag = false;
+function hueAt(e) {
+  const r = cpHue.getBoundingClientRect(); cp.h = clamp((e.clientX - r.left) / r.width, 0, 1) * 359.9;
+  cp.base = hsvHex(cp.h, cp.s, cp.v); cpDraw(); cpPreview(cp.base); cpHue.setAttribute('aria-valuenow', Math.round(cp.h));
+}
+cpHue.addEventListener('pointerenter', () => { trackingSV = false; });
+cpHue.addEventListener('pointerdown', e => { if (!cp.open || e.button !== 0) return; hueDrag = true; try { cpHue.setPointerCapture(e.pointerId); } catch {} hueAt(e); e.preventDefault(); });
+cpHue.addEventListener('pointermove', e => { if (hueDrag) hueAt(e); });
+for (const t of ['pointerup', 'pointercancel']) cpHue.addEventListener(t, () => { hueDrag = false; });
+cpHue.addEventListener('keydown', e => {
+  if (!cp.open || !/^Arrow(Left|Right)$/.test(e.key)) return;
+  e.preventDefault(); cp.h = (cp.h + (e.key === 'ArrowRight' ? 6 : 354)) % 360; cp.base = hsvHex(cp.h, cp.s, cp.v); cpDraw(); cpPreview(cp.base);
 });
+cpDrop.addEventListener('click', async e => {             // 잉크 아이콘: 화면의 색을 복사해 그 색으로 확정
+  e.stopPropagation();
+  if (!window.EyeDropper) { dm.dataset.copy = 'true'; return; }   // 지원하지 않는 브라우저: 도안의 칸을 눌러 복사
+  try {
+    const r = await new EyeDropper().open(); let hex = r.sRGBHex;
+    if (!/^#[0-9a-f]{6}$/i.test(hex)) { const m = hex.match(/\d+/g) || []; hex = '#' + m.slice(0, 3).map(v => (+v).toString(16).padStart(2, '0')).join(''); }
+    cpCommit(hex);
+  } catch {}
+});
+listen(window, 'pointerdown', e => {                     // 색판 바깥을 누르면 색판만 닫음 (그 누름은 도안에 칠하지 않음)
+  if (!cp.open || e.target.id === 'touchBack' || cpEl.contains(e.target) || cp.anchor?.contains(e.target)) return;
+  if (e.target === dmGrid && dm.dataset.copy) return;
+  cpClose();
+  if (e.target === dmGrid) e.stopPropagation();
+}, true);
 palMore.addEventListener('click', e => {
   e.stopPropagation();
   const open = palPop.dataset.open !== 'true';
   palPop.dataset.open = String(open); palMore.setAttribute('aria-expanded', String(open));
 });
 dm.addEventListener('click', e => {                       // 팝업 바깥을 누르면 팝업만 닫음
-  if (palPop.dataset.open === 'true' && !palPop.contains(e.target)) { palPop.dataset.open = 'false'; palMore.setAttribute('aria-expanded', 'false'); }
+  if (palPop.dataset.open === 'true' && !palPop.contains(e.target) && !cpEl.contains(e.target)) { palPop.dataset.open = 'false'; palMore.setAttribute('aria-expanded', 'false'); }
 });
 // 샘플 도안 켜고 끄기 (화면 맨 위)
 // 열고 닫기
@@ -2906,23 +3386,25 @@ let dmLast = null;
 function openDesign() {
   $('dmStartLabel').textContent = document.body.dataset.bead === 'on' ? '작업으로 돌아가기' : '시작하기';
   dmLast = document.activeElement;
-  dm.dataset.open = 'true';
+  dm.dataset.open = 'true'; document.body.dataset.dm = 'open';   // 창과 연필 버튼만 남기고 다른 버튼은 사라짐 (CSS)
   requestAnimationFrame(() => { drawGrid(); drawPreview(); $('dmClose').focus({ preventScroll: true }); });
 }
 function closeDesign() {
-  setActive(-1); palPop.dataset.open = 'false'; palMore.setAttribute('aria-expanded', 'false');
+  setPaletteHelp(false);
+  resetDesignZoom();
+  cpClose(); if (edTool) setTool(edTool); palPop.dataset.open = 'false'; palMore.setAttribute('aria-expanded', 'false');
   openPanel(null);
-  dm.dataset.open = 'false';
+  dm.dataset.open = 'false'; delete document.body.dataset.dm;
   if (dmLast && dmLast.focus) dmLast.focus({ preventScroll: true });
 }
-$('designBtn').addEventListener('click', openDesign);
+$('designBtn').addEventListener('click', () => { if (dm.dataset.open === 'true') closeDesign(); else openDesign(); });   // 열린 동안 한 번 더 누르면 닫힘
 $('dmClose').addEventListener('click', closeDesign);
 listen(window, 'keydown', e => {                       // Esc: 팝업 → 색 고르기 → 창 순서로 닫음 (방 화면 전환보다 먼저)
   if (e.key !== 'Escape' || dm.dataset.open !== 'true') return;
   e.preventDefault(); e.stopImmediatePropagation();
   if (cvPanel.dataset.open === 'true' || listPanel.dataset.open === 'true') openPanel(null);   // 업로드·목록 패널이 먼저
+  else if (cp.open) cpClose();
   else if (palPop.dataset.open === 'true') { palPop.dataset.open = 'false'; palMore.setAttribute('aria-expanded', 'false'); }
-  else if (activeSw >= 0) setActive(-1);
   else closeDesign();
 }, true);
 watchSize(() => { if (dm.dataset.open === 'true') drawGrid(); }).observe(dmGrid.parentElement);
@@ -2936,18 +3418,22 @@ function saveCurrent() {
 const designName = id => id === 'sample' ? '딸기' : ((designs.find(d => d.id === id) || {}).name || '도안');
 function refreshBeadBar() { if (document.body.dataset.bead === 'on') renderBeadBar(); }
 function setDesign(id, init) {
-  curId = id; store.set(CURSTORE, id);
+  setPaletteHelp(false);
+  resetDesignZoom();
+  cpClose(); origOf.clear();                  // 고르던 색은 이전 도안에 되돌린 뒤 바꿈
+  curId = id;
   design = designById(id); tidyPalette(design);
+  loadWorkDesign();
   dmGrid.setAttribute('aria-label', design.n + '×' + design.n + ' 도안 편집');
-  activeSw = -1; origHex = null; edStack.length = 0; updUndo();
-  renderPalette(); setActive(-1);
+  edStack.length = 0; updUndo();
+  renderPalette(); drawGrid();
   dmName.textContent = designName(id); dmName.title = dmName.textContent;
   if (dm.dataset.open === 'true') { drawGrid(); drawPreview(); }
   if (!init && document.body.dataset.bead === 'on') { deselectBead(); renderBeadBar(); }
 }
 function openPanel(p) {
   for (const x of [listPanel, cvPanel]) x.dataset.open = String(x === p);
-  if (p) { setActive(-1); requestAnimationFrame(() => { const b = p.querySelector('.pn-close'); if (b) b.focus({ preventScroll: true }); }); }
+  if (p) { cpClose(); requestAnimationFrame(() => { const b = p.querySelector('.pn-close'); if (b) b.focus({ preventScroll: true }); }); }
 }
 // 도안에서 칸이 있는 영역 (크기·색 수 표시용)
 function designInfo(d) {
@@ -2956,63 +3442,155 @@ function designInfo(d) {
   return { n, colors: used.size, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }
 
-/* 1) 다듬기: 붓(고른 팔레트 색으로 칠하기) · 지우개(빈칸) · 되돌리기 */
-const edBrush = $('edBrush'), edErase = $('edErase'), edUndoBtn = $('edUndo'), edStack = [];
-let edTool = '', painting = false, edChanged = false, lastCell = -1, lastPt = null;
-function updUndo() { edUndoBtn.disabled = !edStack.length; }
+/* 1) 다듬기: 연필(선택된 색으로 칠하기) · 지우개(빈칸) · 뒤로가기 — 도구 줄은 창 바깥 오른쪽 */
+const edBrush = $('edBrush'), edErase = $('edErase'), edUndoBtn = $('edUndo'), edHover = $('edHover'), edStack = [];
+let edTool = '', paintPointer = null, edChanged = false, lastCell = -1, lastPt = null, penIdx = -1;
+const paletteHelp = $('dmHelp');
+function setPaletteHelp(open) { paletteHelp.setAttribute('aria-expanded', String(open)); }
+bindEditButton(paletteHelp, () => {
+  if (compactTouch.matches) setPaletteHelp(paletteHelp.getAttribute('aria-expanded') !== 'true');
+});
+function bindEditButton(button, action) {
+  let tap, lastTouch = -Infinity;
+  button.addEventListener('pointerdown', e => {
+    if (compactTouch.matches && e.pointerType === 'touch') tap = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  });
+  button.addEventListener('pointercancel', e => { if (tap?.id === e.pointerId) tap = null; });
+  button.addEventListener('pointerup', e => {
+    if (tap?.id !== e.pointerId) return;
+    const { x, y } = tap;
+    tap = null;
+    if (Math.hypot(e.clientX - x, e.clientY - y) > 10) return;
+    lastTouch = performance.now();
+    action();
+  });
+  button.addEventListener('click', e => {
+    if ((e.pointerType === 'touch' || e.sourceCapabilities?.firesTouchEvents) && performance.now() - lastTouch < 600) return;
+    action();
+  });
+}
+const gridBox = dmGrid.parentElement;
+const designZoom = { scale: 1, x: 0, y: 0, fingers: new Map() };
+function updateDesignZoom() {
+  const { scale } = designZoom;
+  const maxX = Math.max(0, (dmGrid.offsetWidth * scale - gridBox.clientWidth) / 2);
+  const maxY = Math.max(0, (dmGrid.offsetHeight * scale - gridBox.clientHeight) / 2);
+  designZoom.x = clamp(designZoom.x, -maxX, maxX);
+  designZoom.y = clamp(designZoom.y, -maxY, maxY);
+  dmGrid.style.transform = scale === 1 ? '' : `translate(${designZoom.x}px, ${designZoom.y}px) scale(${scale})`;
+}
+function resetDesignZoom() {
+  designZoom.fingers.clear();
+  designZoom.scale = 1;
+  designZoom.x = designZoom.y = 0;
+  updateDesignZoom();
+}
+compactTouch.addEventListener('change', resetDesignZoom, { signal: lifetime.signal });
+gridBox.addEventListener('pointerdown', e => {
+  const fingers = designZoom.fingers;
+  if (!compactTouch.matches || e.pointerType !== 'touch' || edTool || cp.open || dm.dataset.copy || fingers.size === 2) return;
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  try { gridBox.setPointerCapture(e.pointerId); } catch {}
+});
+gridBox.addEventListener('pointermove', e => {
+  const fingers = designZoom.fingers, previous = fingers.get(e.pointerId);
+  if (!previous || edTool) return;
+  const next = { x: e.clientX, y: e.clientY };
+  fingers.set(e.pointerId, next);
+  if (fingers.size === 1) {
+    if (designZoom.scale === 1) return;
+    designZoom.x += next.x - previous.x;
+    designZoom.y += next.y - previous.y;
+  } else {
+    const other = [...fingers].find(([id]) => id !== e.pointerId)[1];
+    const oldDistance = Math.hypot(previous.x - other.x, previous.y - other.y);
+    const distance = Math.hypot(next.x - other.x, next.y - other.y);
+    const scale = clamp(designZoom.scale * distance / Math.max(1, oldDistance), 1, 5);
+    const ratio = scale / designZoom.scale;
+    const r = gridBox.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const oldX = (previous.x + other.x) / 2 - cx, oldY = (previous.y + other.y) / 2 - cy;
+    designZoom.x = oldX + (next.x - previous.x) / 2 + (designZoom.x - oldX) * ratio;
+    designZoom.y = oldY + (next.y - previous.y) / 2 + (designZoom.y - oldY) * ratio;
+    designZoom.scale = scale;
+  }
+  updateDesignZoom();
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  gridBox.addEventListener(type, e => designZoom.fingers.delete(e.pointerId));
+}
+function updUndo() { edUndoBtn.setAttribute('aria-disabled', String(!edStack.length)); }
 function pushUndo(pal) { edStack.push({ pal: pal || design.pal.slice(), cells: design.cells.slice() }); if (edStack.length > 60) edStack.shift(); updUndo(); }
-function setTool(t) {
+function setTool(t) {              // 같은 도구를 한 번 더 누르면 해제. 연필을 켜면 오른쪽 아래에 색판
+  designZoom.fingers.clear();
   edTool = edTool === t ? '' : t;
   edBrush.setAttribute('aria-pressed', String(edTool === 'brush')); edErase.setAttribute('aria-pressed', String(edTool === 'erase'));
   dmGrid.parentElement.dataset.tool = edTool;
-  if (edTool === 'brush' && activeSw < 0) dmHint.textContent = '팔레트에서 칠할 색을 골라 주세요.';
+  if (!edTool) edHover.hidden = true;
+  if (cp.open && cp.target === 'pen') cpClose();
+  if (edTool === 'brush') cpOpen('pen', edBrush);
 }
-edBrush.addEventListener('click', () => setTool('brush'));
-edErase.addEventListener('click', () => setTool('erase'));
-function afterEdit() {                       // 칠한 뒤: 안 쓰는 색 정리·저장, 고르고 있던 색은 그대로 유지
-  const hex = activeSw >= 0 ? design.pal[activeSw] : null;
-  activeSw = -1; origHex = null;
-  tidyPalette(design); saveCurrent(); renderPalette();
-  const k = hex ? design.pal.indexOf(hex) : -1;
-  setActive(k); drawGrid(); drawPreview(); refreshBeadBar();
+bindEditButton(edBrush, () => setTool('brush'));
+bindEditButton(edErase, () => setTool('erase'));
+function afterEdit() {                       // 칠한 뒤: 안 쓰는 색 정리·저장
+  tidyPalette(design); saveCurrent(); renderPalette(); drawGrid(); drawPreview(); refreshBeadBar();
 }
+function popUndo() { edUndoBtn.classList.remove('pop'); void edUndoBtn.offsetWidth; edUndoBtn.classList.add('pop'); }   // 살짝 커졌다 돌아옴
+edUndoBtn.addEventListener('animationend', () => edUndoBtn.classList.remove('pop'));
 function edUndo() {
+  cpClose(); popUndo();
   const s = edStack.pop(); if (!s) return;
-  setActive(-1); design.pal = s.pal; design.cells = s.cells;
-  tidyPalette(design); saveCurrent(); renderPalette(); setActive(-1); drawGrid(); drawPreview(); updUndo(); refreshBeadBar();
+  design.pal = s.pal; design.cells = s.cells;
+  tidyPalette(design); saveCurrent(); renderPalette(); drawGrid(); drawPreview(); updUndo(); refreshBeadBar();
 }
-edUndoBtn.addEventListener('click', edUndo);
-dmPicker.addEventListener('click', () => { if (activeSw >= 0 && origHex) { const p = design.pal.slice(); p[activeSw] = origHex; pushUndo(p); } }, true);   // 색 바꾸기도 되돌릴 수 있게
+bindEditButton(edUndoBtn, edUndo);
 function cellAt(x, y) {
   const G = design.n || 32, r = dmGrid.getBoundingClientRect(), cx = Math.floor((x - r.left) / r.width * G), cy = Math.floor((y - r.top) / r.height * G);
   return cx < 0 || cy < 0 || cx >= G || cy >= G ? -1 : cy * G + cx;
 }
+function showHover(e) {           // 연필·지우개(·색 복사)를 쓰는 동안 커서 아래 칸에 연노랑 외곽선
+  const i = (edTool || dm.dataset.copy) ? cellAt(e.clientX, e.clientY) : -1;
+  if (i < 0) { edHover.hidden = true; return; }
+  const G = design.n || 32, r = dmGrid.getBoundingClientRect(), b = dmGrid.parentElement.getBoundingClientRect(), c = r.width / G;
+  edHover.style.left = `${r.left - b.left + (i % G) * c}px`; edHover.style.top = `${r.top - b.top + Math.floor(i / G) * c}px`;
+  edHover.style.width = edHover.style.height = `${c}px`; edHover.hidden = false;
+}
 function paintAt(x, y) {
   const i = cellAt(x, y); if (i < 0 || i === lastCell) return; lastCell = i;
-  const v = edTool === 'erase' ? 255 : activeSw;
+  const v = edTool === 'erase' ? 255 : penIdx;
   if (design.cells[i] !== v) { sound('brush', .66, .065); design.cells[i] = v; edChanged = true; }
 }
 dmGrid.addEventListener('pointerdown', e => {
-  if (!edTool || e.button !== 0) return;
-  if (edTool === 'brush' && activeSw < 0) { dmHint.textContent = '팔레트에서 칠할 색을 먼저 골라 주세요.'; return; }
-  if (activeSw >= 0 && origHex && design.pal[activeSw] !== origHex) { design.pal[activeSw] = origHex; paintSwatches(activeSw, origHex); }   // 색판에서 미리 보던 색은 되돌림
-  pushUndo(); painting = true; edChanged = false; lastCell = -1; lastPt = [e.clientX, e.clientY];
+  if (e.button !== 0 || paintPointer !== null) return;
+  if (dm.dataset.copy) {                     // 색 복사(잉크 아이콘을 지원하지 않는 브라우저): 누른 칸의 색으로 확정
+    const i = cellAt(e.clientX, e.clientY), v = i < 0 ? 255 : design.cells[i];
+    delete dm.dataset.copy; if (!edTool) edHover.hidden = true;
+    if (v !== 255) cpCommit(design.pal[v]);
+    e.preventDefault(); return;
+  }
+  if (!edTool) return;
+  if (edTool === 'brush' && !edPenHex) { cpOpen('pen', edBrush); return; }   // 칠할 색이 없으면 색판부터
+  pushUndo();
+  if (edTool === 'brush') { penIdx = design.pal.findIndex(h => sameHex(h, edPenHex)); if (penIdx < 0) { penIdx = design.pal.length; design.pal.push(edPenHex); } }
+  paintPointer = e.pointerId; edChanged = false; lastCell = -1; lastPt = [e.clientX, e.clientY];
   try { dmGrid.setPointerCapture(e.pointerId); } catch {}
   paintAt(e.clientX, e.clientY); drawGrid(); e.preventDefault();
 });
 dmGrid.addEventListener('pointermove', e => {
-  if (!painting) return;
+  showHover(e);
+  if (paintPointer !== e.pointerId) return;
   // 빠르게 끌어도 칸이 빠지지 않게 지나간 길을 촘촘히 칠함
   const [px, py] = lastPt, dx = e.clientX - px, dy = e.clientY - py, st = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 3));
   for (let k = 1; k <= st; k++) paintAt(px + dx * k / st, py + dy * k / st);
   lastPt = [e.clientX, e.clientY]; drawGrid();
 });
-const endPaint = () => {
-  if (!painting) return; painting = false;
-  if (!edChanged) { edStack.pop(); updUndo(); return; }
+dmGrid.addEventListener('pointerleave', () => { if (paintPointer === null) edHover.hidden = true; });
+const endPaint = e => {
+  if (paintPointer !== e.pointerId) return;
+  paintPointer = null;
+  if (!edChanged) { const s = edStack.pop(); design.pal = s.pal; updUndo(); return; }   // 바뀐 칸이 없으면 기록·새 색도 없던 일로
   afterEdit();
 };
-dmGrid.addEventListener('pointerup', endPaint); dmGrid.addEventListener('pointercancel', endPaint);
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) dmGrid.addEventListener(type, endPaint);
 listen(window, 'keydown', e => {           // 디자인 창: Ctrl+Z는 도안 되돌리기
   if (dm.dataset.open !== 'true' || cvPanel.dataset.open === 'true' || listPanel.dataset.open === 'true') return;
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); edUndo(); }
@@ -3223,8 +3801,24 @@ function cvReset() {
 async function cvLoad(file) {
   cvErr.textContent = '';
   if (!file || !/^image\//.test(file.type || '')) { cvErr.textContent = '이미지 파일만 올릴 수 있어요.'; cvPanel.dataset.has = CV.src ? 'true' : 'false'; return; }
-  let bmp;
-  try { bmp = await createImageBitmap(file); } catch { cvErr.textContent = '이 이미지는 열 수 없어요. 다른 파일로 해 주세요.'; return; }
+  let bmp, imageUrl;
+  try {
+    try { bmp = await createImageBitmap(file); }
+    catch {
+      imageUrl = URL.createObjectURL(file);
+      bmp = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = reject;
+        image.src = imageUrl;
+      });
+    }
+  } catch {
+    cvErr.textContent = '이 이미지는 열 수 없어요. 다른 파일로 해 주세요.';
+    return;
+  } finally {
+    if (imageUrl) URL.revokeObjectURL(imageUrl);
+  }
   // 픽셀 아트의 칸이 뭉개지지 않게, 줄일 때는 가까운 점을 그대로 씀 (큰 이미지만)
   const k = Math.min(1, 2048 / Math.max(bmp.width, bmp.height)), w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -3507,10 +4101,10 @@ $('cvSave').addEventListener('click', () => {
   designs.push({ id, name, pal: CV.out.pal.slice(), cells: encCells(CV.out.cells), n: CV.out.n || DN, at: Date.now() });
   if (!saveDesigns()) { designs.pop(); cvErr.textContent = '저장 공간이 모자라요. 목록에서 안 쓰는 도안을 지워 주세요.'; return; }
   setDesign(id); openPanel(null); cvReset(); beadAnalytics?.milestone?.('bead_02_design_saved');
-  dmHint.textContent = '붓·지우개로 칸을 다듬을 수 있어요. 다 되면 시작하기를 눌러 주세요.';
+  dmHint.textContent = '연필·지우개로 칸을 다듬을 수 있어요. 다 되면 시작하기를 눌러 주세요.';
 });
 watchSize(() => { if (cvPanel.dataset.open === 'true' && CV.src) cvLayout(); }).observe(cvPanel);
-drawPicker(); setDesign(curId, true);
+setDesign(curId, true);
 
 /* ---------- 비즈 작업: 색 팔레트 바 → 비즈 펜에 비즈 담기 → 펜 조종 ---------- */
 // 보드 핀 자리 (도안 x, y → 보드 위 좌표). 도안 윗줄 = 보드 뒤쪽(화면 위)
@@ -3541,15 +4135,14 @@ let hintAmt = 0, hintTarget = 0, hintsDirty = false;
 function updateHintCells(idx) {
   const m = new THREE.Matrix4(); let k = 0;
   for (let i = 0; i < DN * DN; i++) {
-    if (design.cells[i] !== idx || placed.col[i]) continue;
+    if (workDesign.cells[i] !== idx || placed.col[i]) continue;
     hints.setMatrixAt(k++, m.makeTranslation(PEGS.x0 + i % DN * PEGS.pitch, BOARD_TOP, PEGS.z0 + Math.floor(i / DN) * PEGS.pitch));
   }
   hintGlow.count = hints.count = k; hints.instanceMatrix.needsUpdate = true; hintsDirty = false;
 }
 function showHints(idx) {
-  if ((design.n || 32) !== DN) return;
   updateHintCells(idx);
-  const c = hintMat.color.set(design.pal[idx]);
+  const c = hintMat.color.set(workDesign.pal[idx]);
   const luminance = .2126 * c.r + .7152 * c.g + .0722 * c.b;
   glowMat.color.copy(c);
   if (luminance > .42) glowMat.color.multiplyScalar(.36);
@@ -3559,7 +4152,7 @@ function showHints(idx) {
   const paleNeutral = lightness >= .78 && (saturation <= .16 || lightness >= .94);
   const beige = h >= .055 && h <= .155 && lightness >= .62 && saturation <= .78;
   hintMat.emissive.copy(c);
-  hintMat.emissiveIntensity = paleNeutral || beige ? .62 : .26; hintTarget = 1;
+  hintMat.emissiveIntensity = paleNeutral || beige ? .36 : .18; hintTarget = 1;
 }
 
 // 2) 펜 안의 비즈 (한 번에 23개: 15개는 몸통 심에 꿰어 팁부터 쌓이고, 8개는 머리(통)에 남아 있다가 몸통이 비면 흔들어 채움)
@@ -3656,17 +4249,25 @@ const HOVER = (() => {                     // 펜이 놓였던 자리에서 왼�
 const CUR_DIR = new THREE.Vector3(0.5 * Math.cos(0.72), Math.sin(0.72), -0.86 * Math.cos(0.72)).normalize();   // 위에서 볼 때 머리가 오른쪽 위, 40°쯤 세움
 const CUR_Q = basisQuat(CUR_DIR, UP);
 const HOLD_Y = PEGS.top + 0.012;            // 조종할 때 팁 높이 (핀 바로 위)
-let penMode = 'rest', seq = null, penSel = -1, penHex = '#ffffff';
+let penMode = 'rest', seq = null, penSel = -1, penHex = '#ffffff', penWait = false;   // penWait: 도구 목록에서 비즈 펜을 골랐지만 아직 색을 고르지 않음
+let lineDrag = null, lineRun = null;      // 오른쪽 버튼 줄 놓기: 끄는 중 / 떼고 펜이 줄을 따라 지나가는 중 (아래 '줄 놓기')
 const tipNow = new THREE.Vector3(), tipVel = new THREE.Vector3(), lastPtr = { x: null, y: null };
+const pendingTouchBeads = new Set();
 const _plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -HOLD_Y), _hit = new THREE.Vector3();
 function cursorTarget(out) {
+  if (lineRun) return out.set(PEGS.x0 + (lineRun.ax + lineRun.dx * lineRun.s) * PEGS.pitch, HOLD_Y, PEGS.z0 + (lineRun.ay + lineRun.dy * lineRun.s) * PEGS.pitch);   // 줄을 지나가는 동안은 펜이 커서 대신 줄을 따라감
   if (lastPtr.x === null) return out.set(0, HOLD_Y, BEAD.z);
   ndc.set(lastPtr.x / innerWidth * 2 - 1, -(lastPtr.y / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  return ray.ray.intersectPlane(_plane, out) ? out : out.set(0, HOLD_Y, BEAD.z);
+  _plane.constant = -(contactAiming ? PEGS.top : HOLD_Y);
+  if (!ray.ray.intersectPlane(_plane, out)) return out.set(0, HOLD_Y, BEAD.z);
+  out.y = HOLD_Y;
+  return out;
 }
 const easeOutCubic = x => 1 - Math.pow(1 - x, 3), easeInQuad = x => x * x;
-const PT = { liftRest: 0.8, lift: 0.45, hold: 0.28, snap: 0.34, shake: 1.15, toCur: 0.5, back: 0.75 };
+const SNAP_SHAKE = 1.5;                     // 흔들기 빠르기 배율: 시간은 나누고, 흔드는 횟수·비즈 떨어지는 시각은 같은 배율로 당김
+const SNAP_FAST = 2.25;                     // 뚜껑 닫기(스냅) 빠르기 배율 (원래 0.34초 기준)
+const PT = { liftRest: 0.8, lift: 0.45, hold: 0.28, snap: 0.34 / SNAP_FAST, shake: 1.15 / SNAP_SHAKE, toCur: 0.5, back: 0.75 };
 function startLoad(hex) {
   sound('pen', .8);
   penBeads.material.color.set(hex);
@@ -3687,23 +4288,15 @@ const _q2 = new THREE.Quaternion(), _p2 = new THREE.Vector3(), _rot = new THREE.
 function setPose(p, q) {
   pen.position.copy(p);
   pen.quaternion.copy(q);
-  if (p !== tipNow || pegUnder(p) < 0) {
-    clearDeskProps(pen);
-    return;
-  }
   // Test the inclined barrel at its actual height above each prop.
-  if (!deskClearance(pen, deskBounds(pen, movingBounds), false)) return;
-  const box = localDeskBounds.get(pen);
+  // 돌기 위가 아닐 때도 펜 전체를 한 덩어리로 보면 기울어진 몸통이 테이프 롤 위 허공을 지날 때 들려서, 항상 높이별로 잘라 봄 (책상 아래로는 안 내려가게)
+  // 책상 바닥은 기둥 대신 실제 꼭짓점의 가장 낮은 점으로 봄 (기둥은 팁 쪽 가는 부분도 굵게 잡아 놓아 둘 때 몇 mm 뜸)
+  const shape = toolShapes.get(pen);
   pen.updateMatrix();
-  const step = (box.max.y - box.min.y) / 20;
-  let lift = 0;
-  for (let i = 0; i < 20; i++) {
-    movingBounds.copy(box);
-    movingBounds.min.y = box.min.y + i * step;
-    movingBounds.max.y = movingBounds.min.y + step;
-    movingBounds.applyMatrix4(pen.matrix);
-    lift = Math.max(lift, deskClearance(pen, movingBounds, false));
-  }
+  const floor = p !== tipNow || pegUnder(p) < 0 ? Math.max(0, -penLowest(pen.matrix)) : 0;
+  if (!deskClearance(pen, shape, pen.matrix, floor)) return;   // 통째로 봐서 안 걸리면 끝 (토막들은 모두 이 안에 들어감)
+  let lift = floor;
+  for (const slice of penSlices) lift = Math.max(lift, deskClearance(pen, slice, pen.matrix, floor));
   pen.position.y += lift;
 }
 function shakeWave(t, hz, dt, strength) {
@@ -3755,13 +4348,13 @@ function updatePen(dt) {
       placeBeads();
     } else if (t < seq.cD) {               // 흔들기: 좌우로 빠르게 돌려 흔들며 비즈가 심을 따라 팁까지 떨어져 쌓임
       const st = t - seq.cC, u = st / PT.shake;
-      const swing = 0.42 * shakeWave(st, 4.2, dt, 1 - .45 * u) * Math.pow(1 - u, 0.8);
+      const swing = 0.42 * shakeWave(st, 4.2 * SNAP_SHAKE, dt, 1 - .45 * u) * Math.pow(1 - u, 0.8);
       _rot.setFromAxisAngle(UP, swing);
       _p2.copy(HOVER.p).sub(HOVER.c).applyQuaternion(_rot).add(HOVER.c);
       setPose(_p2, _q2.copy(_rot).multiply(HOVER.q));
       setLid(0); beadFlick = 1;
       beadSt.forEach((b, k) => { if (b.fall < 0) b.fall = k < PB.onRod ? 0.06 + k * 0.058 : 0.12 + (k - PB.onRod) * 0.05; });
-      beadClock = st; placeBeads();
+      beadClock = st * SNAP_SHAKE; placeBeads();
     } else if (t < seq.cE) {               // 커서 자리로 부드럽게
       const u = (t - seq.cD) / PT.toCur, e = easeIO(u);
       cursorTarget(_hit);
@@ -3831,14 +4424,15 @@ function updatePenShade() {
 const bbList = $('bbList'), bbPrev = $('bbPrev'), bbNext = $('bbNext'), BB_PAGE = 8;
 let bbPage = 0;
 function renderBeadBar() {
-  const n = design.pal.length, pages = Math.max(1, Math.ceil(n / BB_PAGE));
+  const { pal, count } = workDesign;
+  const n = pal.length, pages = Math.max(1, Math.ceil(n / BB_PAGE));
   bbPage = clamp(bbPage, 0, pages - 1);
   bbList.replaceChildren();
   if (!n) { const s = document.createElement('span'); s.className = 'bb-empty'; s.textContent = '도안이 없어요. 연필 버튼에서 도안을 켜 주세요.'; bbList.append(s); }
   for (let i = bbPage * BB_PAGE; i < Math.min(n, (bbPage + 1) * BB_PAGE); i++) {
     const b = document.createElement('button');
-    b.className = 'bb-sw'; b.style.setProperty('--c', design.pal[i]); b.dataset.i = i;
-    b.setAttribute('aria-pressed', String(i === penSel)); b.setAttribute('aria-label', `${design.pal[i]} 비즈 (${design.count[i]}칸)`); b.title = `${design.count[i]}칸`;
+    b.className = 'bb-sw'; b.style.setProperty('--c', pal[i]); b.dataset.i = i;
+    b.setAttribute('aria-pressed', String(i === penSel)); b.setAttribute('aria-label', `${pal[i]} 비즈 (${count[i]}칸)`); b.title = `${count[i]}칸`;
     b.addEventListener('click', () => selectBeadColor(i));
     bbList.append(b);
   }
@@ -3848,44 +4442,56 @@ function renderBeadBar() {
 bbPrev.addEventListener('click', () => { bbPage--; renderBeadBar(); });
 bbNext.addEventListener('click', () => { bbPage++; renderBeadBar(); });
 function selectBeadColor(i) {
-  setTweezers(false);
+  pendingTouchBeads.clear();
+  setTweezers(false); penWait = false;
   if (i === penSel) { deselectBead(); return; }          // 같은 색을 다시 누르면 내려놓음
   penSel = i;
   bbList.querySelectorAll('.bb-sw').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.i === i)));
   showHints(i);
-  startLoad(design.pal[i]);
+  startLoad(workDesign.pal[i]);
   needRender = true;
 }
 function deselectBead() {
+  penWait = false;
+  pendingTouchBeads.clear();
   if (penSel < 0 && penMode === 'rest') return;
-  pressing = false; refill = null;
+  pressing = false; refill = null; lineDrag = lineRun = null;
   penSel = -1; hintTarget = 0;
   bbList.querySelectorAll('.bb-sw').forEach(b => b.setAttribute('aria-pressed', 'false'));
   putDown(); needRender = true;
 }
 function startBeadWork() {                 // 디자인 창의 '시작하기'
   const size = design.n || 32;
-  if (size !== 32 && size !== 48) {
-    dmHint.textContent = '32×32 또는 48×48 시안을 선택해 주세요.';
+  if (size !== 32 && size !== 48 && size !== 64) {
+    dmHint.textContent = '32×32, 48×48 또는 64×64 시안을 선택해 주세요.';
     return;
   }
-  if (size !== DN) {
-    try {
-      const key = workKey('studio.work', size);
-      const saved = gameStorage.getItem(key);
-      if (!saved || saved === 'null') {
-        gameStorage.setItem(key, JSON.stringify({ started: new Date().toISOString(), stage: 'bead' }));
-      }
-      gameStorage.setItem(CURSTORE, curId);
-      gameStorage.setItem(boardSizeKey, String(size));
-
-    } catch {
-      dmHint.textContent = '저장 공간을 확인한 뒤 다시 시도해 주세요.';
-      return;
+  let nextDesignId;
+  try {
+    const boardDesigns = { ...readWorkshopSelection()?.designs };
+    if (workDesignId && !Object.hasOwn(boardDesigns, DN)) boardDesigns[DN] = workDesignId;
+    const linkedId = boardDesigns[size];
+    const saved = JSON.parse(gameStorage.getItem(workKey('studio.work', size)) ?? 'null');
+    if (saved !== null && (!saved || typeof saved !== 'object' || Array.isArray(saved))) {
+      throw new Error('Invalid work record');
     }
+    nextDesignId = size !== DN && saved && !saved.archived && designFitsBoard(linkedId, size) ? linkedId : curId;
+    boardDesigns[size] = nextDesignId;
+    if (size !== DN) {
+      endStrip();
+      if (stripsDirty && !saveStrips()) throw new Error('Could not save tape');
+      if (heatDirty && !saveHeat()) throw new Error('Could not save heat');
+    }
+    gameStorage.setItem(workshopSelectionKey, JSON.stringify({ size, designs: boardDesigns }));
+  } catch {
+    dmHint.textContent = '작업 선택을 저장하지 못했어요. 저장 공간과 작업 데이터를 확인해 주세요.';
+    return;
+  }
+  // 이전 버전용 키는 판 전환이 저장된 뒤 갱신한다.
+  try { gameStorage.setItem(boardSizeKey, String(size)); } catch {}
+  try { gameStorage.setItem(CURSTORE, nextDesignId); } catch {}
+  if (size !== DN) {
     closeDesign();
-    endStrip();
-    if (heatDirty) saveHeat();
     lifetime.abort();
     const resources = new Set();
     scene.traverse(obj => {
@@ -3909,20 +4515,23 @@ function startBeadWork() {                 // 디자인 창의 '시작하기'
     });
     for (const key of Object.keys(document.body.dataset)) delete document.body.dataset[key];
     Object.assign(document.body.dataset, initialData);
-    mountWorkshop(DN === 32 && size === 48);
+    mountWorkshop(size > DN ? DN : false, true);   // 더 큰 판으로 갈 때만 이전 크기를 넘겨 확장 연출
     return;
   }
   closeDesign();
+  workDesignId = nextDesignId;
+  loadWorkDesign();
+  deselectBead();
   if (document.body.dataset.bead === 'on') { renderBeadBar(); return; }
   workRecord = { started: new Date().toISOString(), stage: 'bead' };
   resetTapeStage();
-  deselectBead();
   bbPage = 0; renderBeadBar();
   document.body.dataset.bead = 'on';
 }
 $('dmStart').addEventListener('click', startBeadWork);
 $('designBtn').addEventListener('click', deselectBead);
 listen(renderer.domElement, 'pointermove', e => {
+  contactAiming = isContactPointer(e);
   lastPtr.x = e.clientX; lastPtr.y = e.clientY;
   if (penMode !== 'rest' && penSel >= 0) renderer.domElement.style.cursor = 'none';   // 펜 팁이 커서 역할
 });
@@ -3946,8 +4555,9 @@ boardBeadMat.onBeforeCompile = sh => {
     .replace('#include <begin_vertex>', `#include <begin_vertex>\nvBy = position.y / ${(PEGS.pitch * 0.8).toFixed(6)}; vObjN = normal;`);
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBy; varying vec3 vObjN;')
     .replace('#include <color_fragment>', `#include <color_fragment>
-      diffuseColor.rgb *= mix(0.55, 1.0, smoothstep(0.0, 0.5, vBy));`)
+      diffuseColor.rgb *= mix(0.75, 1.0, smoothstep(0.0, 0.5, vBy));`)
     .replace('#include <opaque_fragment>', `
+      outgoingLight += diffuseColor.rgb * 0.25;
       vec3 on = normalize(vObjN);
       float shoulder = smoothstep(0.3, 0.6, on.y) * (1.0 - smoothstep(0.72, 0.9, on.y)) * step(0.5, vBy);
       float lumD = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
@@ -3960,9 +4570,19 @@ boardBeads.count = 0; boardBeads.receiveShadow = true; boardBeads.frustumCulled 
 const placed = { order: [], col: new Array(DN * DN).fill(null) };
 // 다리미 열: 비즈마다 0(그대로) → 1(녹아 붙음). 시안에서 이웃 픽셀과 이어지는 정도
 const heat = new Float32Array(DN * DN), HSTORE = 'beads.heat.v1';
-try { const o = JSON.parse(store.get(HSTORE) || '{}'); for (const k in o) if (+k >= 0 && +k < DN * DN && Number.isFinite(o[k])) heat[+k] = clamp(o[k], 0, 1); } catch {}
+for (const [key, value] of Object.entries(store.json(HSTORE, {}, isRecord))) {
+  const idx = Number(key);
+  if (Number.isInteger(idx) && idx >= 0 && idx < heat.length && Number.isFinite(value)) heat[idx] = clamp(value, 0, 1);
+  else unreadableStorage.add(workKey(HSTORE));
+}
 function markUndone() { ironDone = false; delete document.getElementById('beadPreview').dataset.done; }
-function saveHeat() { const o = {}; for (let i = 0; i < DN * DN; i++) if (heat[i] > 0) o[i] = +heat[i].toFixed(3); store.set(HSTORE, JSON.stringify(o)); }
+function saveHeat() {
+  const values = {};
+  for (let i = 0; i < heat.length; i++) if (heat[i] > 0) values[i] = +heat[i].toFixed(3);
+  const saved = store.set(HSTORE, JSON.stringify(values));
+  heatDirty = !saved;
+  return saved;
+}
 const pegPos = (idx, out) => out.set(PEGS.x0 + (idx % DN) * PEGS.pitch, BOARD_TOP, PEGS.z0 + Math.floor(idx / DN) * PEGS.pitch);
 const drops = [];                    // 펜 팁에서 돌기로 쏙 들어가는 짧은 움직임
 const _dp = new THREE.Vector3(), _dm = new THREE.Matrix4(), _dc = new THREE.Color();
@@ -3974,12 +4594,15 @@ function setBoardBead(slot, idx, p) {
 const PSTORE = 'beads.board.v1';
 function savePlaced() { store.set(PSTORE, JSON.stringify({ order: placed.order, col: placed.order.map(i => placed.col[i]) })); }
 (function loadPlaced() {
-  try {
-    const s = JSON.parse(store.get(PSTORE) || 'null');
-    if (!s || !Array.isArray(s.order)) return;
-    s.order.forEach((idx, k) => { if (idx >= 0 && idx < DN * DN && !placed.col[idx] && /^#[0-9a-f]{6}$/i.test(s.col[k])) { placed.col[idx] = s.col[k]; placed.order.push(idx); } });
-    placed.order.forEach((idx, k) => setBoardBead(k, idx)); boardBeads.count = placed.order.length;
-  } catch {}
+  const s = store.json(PSTORE, null, value => value === null ||
+    (isRecord(value) && Array.isArray(value.order) && Array.isArray(value.col) && value.order.length === value.col.length));
+  if (!s) return;
+  s.order.forEach((idx, k) => {
+    if (Number.isInteger(idx) && idx >= 0 && idx < DN * DN && !placed.col[idx] && /^#[0-9a-f]{6}$/i.test(s.col[k])) {
+      placed.col[idx] = s.col[k]; placed.order.push(idx);
+    } else unreadableStorage.add(workKey(PSTORE));
+  });
+  placed.order.forEach((idx, k) => setBoardBead(k, idx)); boardBeads.count = placed.order.length;
 })();
 function pegUnder(p) {               // 펜 심(팁) 바로 아래 돌기
   const i = Math.round((p.x - PEGS.x0) / PEGS.pitch), j = Math.round((p.z - PEGS.z0) / PEGS.pitch);
@@ -3989,7 +4612,7 @@ function pegUnder(p) {               // 펜 심(팁) 바로 아래 돌기
 }
 const canPlace = () => penMode === 'follow' && penSel >= 0 && !refill && magMode !== 'pick' && penRod > 0;
 // 펜촉에 중심이 가려져도 돌기 바로 밑에 번진 빛의 가장자리가 보인다.
-const tgtMat = new THREE.MeshStandardMaterial({ color: 0xfff6d9, emissive: 0xffe1a4, emissiveIntensity: .85,
+const tgtMat = new THREE.MeshStandardMaterial({ color: 0xe7ce9e, emissive: 0xffe1a4, emissiveIntensity: .24,
   roughness: 0.44, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 const tgtMark = new THREE.Mesh(guidePeg, tgtMat);
 tgtMark.scale.set(1.03, 1.01, 1.03);
@@ -4005,19 +4628,39 @@ const targetHaloMat = new THREE.MeshBasicMaterial({ map: haloMap, transparent: t
 const targetHalo = new THREE.Mesh(new THREE.PlaneGeometry(PEGS.pitch * 1.10, PEGS.pitch * 1.10).rotateX(-Math.PI / 2), targetHaloMat);
 targetHalo.position.y = .00024; targetHalo.renderOrder = 3; tgtMark.add(targetHalo);
 let tgtAmt = 0, tgtIdx = -1;
-const aimedPeg = () => pegUnder(cursorTarget(_hit));
+const pegProbe = new THREE.Mesh(beadBoard.userData.pegs.geometry, beadMat);
+const pegHits = [];
+function aimedPeg() {
+  const point = cursorTarget(_hit);
+  const fallback = pegUnder(point);
+  if (!contactAiming || lastPtr.x === null) return fallback;
+  // 손가락·스타일러스가 실제로 누른 돌기 표면을 우선하고, 돌기 사이에서만 격자 좌표를 쓴다.
+  const col = Math.round((point.x - PEGS.x0) / PEGS.pitch);
+  const row = Math.round((point.z - PEGS.z0) / PEGS.pitch);
+  let nearest = Infinity, selected = fallback;
+  for (let j = Math.max(0, row - 1); j <= Math.min(DN - 1, row + 1); j++) {
+    for (let i = Math.max(0, col - 1); i <= Math.min(DN - 1, col + 1); i++) {
+      pegProbe.matrixWorld.makeTranslation(PEGS.x0 + i * PEGS.pitch, BOARD_TOP, PEGS.z0 + j * PEGS.pitch);
+      pegHits.length = 0;
+      pegProbe.raycast(ray, pegHits);
+      for (const hit of pegHits) if (hit.distance < nearest) { nearest = hit.distance; selected = j * DN + i; }
+    }
+  }
+  return selected;
+}
 function updateTargetPeg(dt) {
   const picking = document.body.hasAttribute('data-tweezers') && !pluck && workStage === 'bead' && finale === 'none';
-  const show = ptrOnCanvas && penMode === 'follow' && penSel >= 0 && magMode !== 'pick';
+  const show = ptrOnCanvas && penMode === 'follow' && penSel >= 0 && magMode !== 'pick' && !lineDrag && !lineRun;   // 줄 놓기 중에는 펜 밑 조준 빛 없이 줄 빛만
   const idx = picking && ptrOnCanvas && magMode !== 'pick' ? tweezerPeg() : show ? aimedPeg() : -1;
   const ok = idx >= 0 && (picking || !placed.col[idx]);
   targetHalo.position.y = picking && ok && placed.col[idx] ? PEGS.pitch * 1.05 : .00024;
   if (ok && idx !== tgtIdx) pegPos(idx, tgtMark.position);
   tgtIdx = ok ? idx : -1;
   const goal = ok ? (picking || canPlace() ? 1 : 0.4) : 0, prev = tgtAmt;
+  if (lineDrag || lineRun) tgtAmt = 0;      // 서서히 꺼지지 않고 바로 꺼짐
   tgtAmt += (goal - tgtAmt) * (1 - Math.exp(-dt * (goal > tgtAmt ? 30 : 16)));
   if (Math.abs(goal - tgtAmt) < 0.004) tgtAmt = goal;
-  tgtMat.opacity = tgtAmt; targetHaloMat.opacity = tgtAmt; tgtMark.visible = ok && tgtAmt > 0;
+  tgtMat.opacity = tgtAmt * .75; targetHaloMat.opacity = tgtAmt * .48; tgtMark.visible = ok && tgtAmt > 0;
   return tgtAmt !== prev;
 }
 function placeAt(idx) {               // 색은 가이드일 뿐: 빈 돌기면 어떤 색이든 꽂힘. 이미 있으면 아무 일 없음
@@ -4025,8 +4668,9 @@ function placeAt(idx) {               // 색은 가이드일 뿐: 빈 돌기면 
   placed.col[idx] = penHex; placed.order.push(idx); heat[idx] = 0; markUndone(); if (placed.order.length === 1) beadAnalytics?.milestone?.('bead_03_first_bead');
   hintsDirty = true;
   const slot = placed.order.length - 1; boardBeads.count = placed.order.length;
-  drops.push({ slot, idx, t: 0, from: tipNow.clone() });
-  setBoardBead(slot, idx, tipNow);
+  const source = contactAiming ? pegPos(idx, new THREE.Vector3()).setY(HOLD_Y) : tipNow.clone();
+  drops.push({ slot, idx, t: 0, duration: contactAiming ? 0.065 : 0.1, from: source });
+  setBoardBead(slot, idx, source);
   sound('handleDown', .76);
   penRod--; rodSlide = 1; btnT = 0;
   if (penRod === 0) { if (penHead > 0) startRefill(); else startLoad(penHex); }     // 몸통이 비면 흔들어 채움, 다 떨어지면 처음부터 다시 담기
@@ -4050,25 +4694,140 @@ function sweepTo(idx) {
 }
 listen(renderer.domElement, 'pointerdown', e => {
   if (e.button !== 0) return;
-  if (magMode === 'pick') { enterZoom(); return; }
-  if (!document.body.hasAttribute('data-tweezers') && view.t === 1 && view.target === 1 && document.body.dataset.bead === 'on' && workStage === 'bead' && finale === 'none' && hitTest(e, tweezerHit)) {
-    deselectBead(); setTweezers(true); return;
+  if (magMode === 'pick') {
+    lastPtr.x = e.clientX; lastPtr.y = e.clientY;
+    if (isContactPointer(e)) {
+      if (magPointer !== null) return;
+      magPointer = e.pointerId;
+      try { renderer.domElement.setPointerCapture(e.pointerId); } catch {}
+      magTarget(); magCenter(MAG.cur); needRender = true;
+    } else enterZoom();
+    return;
   }
   if (document.body.hasAttribute('data-tweezers') && workStage === 'bead' && view.t === 1 && finale === 'none') {
     lastPtr.x = e.clientX; lastPtr.y = e.clientY;
     if (!pluck && magMode !== 'pick') removeBead(tweezerPeg(), true);
     return;
   }
-  if (penMode !== 'follow' || penSel < 0) return;
-  lastPtr.x = e.clientX; lastPtr.y = e.clientY; cursorTarget(_hit); tipNow.copy(_hit);
+  if (penSel < 0 || lineRun || lineDrag || workStage !== 'bead' || finale !== 'none' ||
+      view.t !== 1 || view.target !== 1 || dm.dataset.open === 'true') return;
+  lastPtr.x = e.clientX; lastPtr.y = e.clientY;
+  const anchor = aimedPeg();
+  tipNow.copy(_hit);
+  if (isContactPointer(e)) {
+    if (anchor < 0) return;
+    if (!canPlace() || pendingTouchBeads.size) {
+      if (!placed.col[anchor] && pendingTouchBeads.size < PB.n) pendingTouchBeads.add(anchor);
+      recentTap = null;
+      return;
+    }
+    if (recentTap && recentTap.anchor === anchor && recentTap.color === penSel && performance.now() - recentTap.time <= 320) {
+      recentTap = null;
+      beginLine(e);
+      return;
+    }
+    recentTap = null;
+    tapStart = {anchor, x:e.clientX, y:e.clientY, color:penSel, time:performance.now(), id:e.pointerId};
+  } else if (penMode !== 'follow') return;
   pressing = true; lastPeg = -1;
   try { renderer.domElement.setPointerCapture(e.pointerId); } catch {}
-  sweepTo(pegUnder(tipNow));
+  sweepTo(anchor);
+});
+let tapStart = null, recentTap = null;
+listen(renderer.domElement, 'pointermove', e => {
+  if (tapStart?.id === e.pointerId && Math.hypot(e.clientX-tapStart.x,e.clientY-tapStart.y)>10) tapStart=null;
+});
+listen(renderer.domElement, 'pointerup', e => {
+  if (tapStart?.id === e.pointerId && performance.now()-tapStart.time < 300) recentTap={...tapStart,time:performance.now()};
+  tapStart=null;
 });
 const stopPress = () => { pressing = false; lastPeg = -1; };
 listen(renderer.domElement, 'pointerup', stopPress);
 listen(renderer.domElement, 'pointercancel', stopPress);
 listen(window, 'blur', stopPress);
+// 줄 놓기: 오른쪽 버튼을 누른 돌기에서 끄는 쪽(상하좌우·대각선 8방향)으로, 펜 몸통(심)에 꿰인 비즈 수(penRod)만큼 빈 돌기를 켜 둠. 머리에 남은 것은 세지 않음.
+// 떼면 펜이 그 줄을 따라 한 돌기씩 지나가며 빈 돌기에 차례로 꽂음(이미 꽂힌 돌기는 건너뜀). 꽂는 길은 왼쪽 누른 채 끌기와 같음(sweepTo → placeAt)
+const LINE_STEP = 0.05;                     // 펜이 돌기 한 칸을 지나가는 시간(초), 초당 20개
+const lineMat = tgtMat.clone(), lineHaloMat = targetHaloMat.clone();
+lineMat.opacity = .65;
+lineHaloMat.opacity = .42;
+const lineMarks = new THREE.InstancedMesh(guidePeg, lineMat, DN), lineHalos = new THREE.InstancedMesh(targetHalo.geometry, lineHaloMat, DN);
+for (const m of [lineMarks, lineHalos]) { m.count = 0; m.visible = false; m.frustumCulled = false; scene.add(m); }
+lineMarks.renderOrder = 4; lineHalos.renderOrder = 3;
+const _lm = new THREE.Matrix4(), _lp = new THREE.Vector3(), _lq = new THREE.Quaternion(), _ls = new THREE.Vector3(1.03, 1.01, 1.03);
+let lineKey = '';
+function showLine(cells) {                  // 켜 둘 돌기: 줄 안의 빈 돌기 (꽂히면 바로 꺼짐)
+  const empty = cells ? cells.filter(i => !placed.col[i]) : [], key = empty.join();
+  if (key === lineKey) return false;
+  lineKey = key;
+  empty.forEach((idx, k) => {
+    pegPos(idx, _lp); lineMarks.setMatrixAt(k, _lm.compose(_lp, _lq, _ls));
+    _lp.y += .00024; lineHalos.setMatrixAt(k, _lm.compose(_lp, _lq, _ls));
+  });
+  for (const m of [lineMarks, lineHalos]) { m.count = empty.length; m.visible = empty.length > 0; m.instanceMatrix.needsUpdate = true; }
+  return true;
+}
+function penLineCells(anchor, p) {          // 누른 돌기 → 커서 쪽 8방향 줄. 길이는 끈 만큼, 빈 돌기가 몸통 비즈 수를 넘지 않게, 판 끝에서 멈춤
+  const ax = anchor % DN, ay = Math.floor(anchor / DN);
+  const gx = (p.x - PEGS.x0) / PEGS.pitch - ax, gy = (p.z - PEGS.z0) / PEGS.pitch - ay;
+  let dx = 0, dy = 0, n = 0;
+  if (Math.hypot(gx, gy) >= .5) {
+    const a = Math.round(Math.atan2(gy, gx) / (Math.PI / 4)) * Math.PI / 4;
+    dx = Math.round(Math.cos(a)); dy = Math.round(Math.sin(a));
+    n = Math.max(0, Math.round((gx * dx + gy * dy) / (dx * dx + dy * dy)));
+  }
+  const cells = [];
+  let left = penRod;                        // 몸통이 비어 흔들어 채우는 중이면 0 → 채워지면 끄는 중에도 바로 늘어남
+  for (let k = 0, x = ax, y = ay; k <= n && left > 0 && x >= 0 && y >= 0 && x < DN && y < DN; k++, x += dx, y += dy) {
+    const idx = y * DN + x; cells.push(idx); if (!placed.col[idx]) left--;
+  }
+  while (cells.length && placed.col[cells.at(-1)]) cells.pop();   // 끝쪽에 이미 꽂힌 돌기는 지나갈 필요 없음
+  return { ax, ay, dx, dy, cells };
+}
+const lineReady = () => penMode === 'follow' && penSel >= 0 && magMode !== 'pick' && !document.body.hasAttribute('data-tweezers');
+listen(renderer.domElement, 'contextmenu', e => { if (penSel >= 0 || lineDrag || lineRun) e.preventDefault(); });   // 펜을 든 동안은 브라우저 메뉴 대신 줄 놓기
+listen(renderer.domElement, 'pointerdown', e => { if (e.button === 2) beginLine(e); });
+function beginLine(e) {
+  if (lineDrag || lineRun || pressing || !lineReady()) return;
+  lastPtr.x = e.clientX; lastPtr.y = e.clientY;
+  const anchor = aimedPeg();
+  if (anchor < 0) return;
+  e.preventDefault();
+  lineDrag = { pointer:e.pointerId, anchor, ...penLineCells(anchor, _hit) };
+  try { renderer.domElement.setPointerCapture(e.pointerId); } catch {}
+  needRender = true;
+}
+listen(renderer.domElement, 'pointerup', e => {
+  if (lineDrag?.pointer !== e.pointerId) return;
+  lastPtr.x = e.clientX; lastPtr.y = e.clientY;
+  const L = lineReady() ? penLineCells(lineDrag.anchor, cursorTarget(_hit)) : null;
+  lineDrag = null; needRender = true;
+  if (L && L.cells.length) { lineRun = { ...L, n: L.cells.length - 1, s: 0, ready: false }; stopPress(); }
+});
+const dropLine = () => { recentTap = tapStart = null; lineDrag = null; needRender = true; };
+listen(renderer.domElement, 'pointercancel', dropLine);
+listen(window, 'blur', dropLine);
+function updateLine(dt) {
+  if (lineDrag) {
+    if (!lineReady()) lineDrag = null;
+    else Object.assign(lineDrag, penLineCells(lineDrag.anchor, cursorTarget(_hit)));
+  }
+  if (lineRun) {
+    const R = lineRun;
+    if (penMode !== 'follow' || penSel < 0 || magMode === 'pick') { lineRun = null; lastPeg = -1; }
+    else if (!R.ready) {                    // 먼저 펜 팁이 누른 돌기 위로 옴
+      pegPos(R.cells[0], _lp);
+      R.ready = Math.hypot(tipNow.x - _lp.x, tipNow.z - _lp.z) < PEGS.pitch * .3;
+      if (R.ready) lastPeg = -1;
+    } else if (canPlace()) {                // 몸통이 비어 흔들어 채우는 동안은 멈췄다가 이어 감
+      R.s = Math.min(R.n, R.s + Math.min(.9, dt / LINE_STEP));
+      const k = Math.floor(R.s + 1e-6);     // 팁이 돌기 한가운데 오면 꽂음 → 한 알씩 LINE_STEP 간격
+      sweepTo(R.cells[k]);
+      if (k === R.n) { lineRun = null; lastPeg = -1; }
+    }
+  }
+  return showLine(lineRun ? lineRun.cells : lineDrag ? lineDrag.cells : null) || !!(lineDrag || lineRun);
+}
 // 되돌리기: 마지막에 놓은 비즈가 돌기에서 쏙 뽑히며 서서히 사라짐
 const ghosts = [];
 // 집게 끝이 로컬 원점이다. 책상 위에서는 손잡이 쪽이 펜과 나란히 놓인다.
@@ -4083,7 +4842,7 @@ for (const side of [-1, 1]) {
   const limb = new THREE.Mesh(slab(arm, 0.0024, 0.0004), tweezerSteel);
   limb.castShadow = limb.receiveShadow = true; tweezers.add(limb);
 }
-const tweezerRest = new THREE.Vector3(0.309 * layoutScale, 0.001, deskZ(0.625));
+const tweezerRest = new THREE.Vector3(DESK.tweezers.x, 0.001, DESK.tweezers.z);
 tweezers.position.copy(tweezerRest); tweezers.rotation.y = -0.23; scene.add(tweezers);
 const tweezerHit = new THREE.Mesh(new THREE.BoxGeometry(0.145,0.016,0.026), new THREE.MeshBasicMaterial());
 tweezerHit.position.x = 0.066; tweezerHit.visible = false; tweezers.add(tweezerHit);
@@ -4106,12 +4865,7 @@ function setTweezers(on) {
   tweezers.position.copy(tweezerRest); tweezers.rotation.set(0,-0.23,on ? 0.63 : 0);
   needRender = true;
   document.body.toggleAttribute('data-tweezers', on);
-  $('tweezers').setAttribute('aria-pressed', String(on));
 }
-$('tweezers').addEventListener('click', () => {
-  const active = !document.body.hasAttribute('data-tweezers');
-  deselectBead(); setTweezers(active);
-});
 function undoBead() { removeBead(placed.order.at(-1)); }
 function removeBead(idx, withTweezers = false) {
   const slot = placed.order.indexOf(idx);
@@ -4131,11 +4885,17 @@ function removeBead(idx, withTweezers = false) {
   savePlaced(); drawBeadPreview(); needRender = true;
 }
 function updateBoardBeads(dt) {
-  let busy = false;
-  if (pressing && penMode === 'follow') sweepTo(aimedPeg());
+  let busy = updateLine(dt);
+  if (pendingTouchBeads.size && canPlace() && !lineRun && !lineDrag) {
+    const idx = pendingTouchBeads.values().next().value;
+    pendingTouchBeads.delete(idx);
+    pegPos(idx, tipNow); tipNow.y = HOLD_Y;
+    placeAt(idx);
+  }
+  if (pressing && penMode === 'follow' && !lineRun) sweepTo(aimedPeg());
   const lastTgt = tgtIdx; if (updateTargetPeg(dt) || tgtIdx !== lastTgt) busy = true;
   for (let k = drops.length - 1; k >= 0; k--) {
-    const d = drops[k]; d.t += dt; const u = clamp(d.t / 0.1, 0, 1);
+    const d = drops[k]; d.t += dt; const u = clamp(d.t / d.duration, 0, 1);
     pegPos(d.idx, _dp); _dp.lerpVectors(d.from, _dp, easeInQuad(u));
     if (u >= 1) { sound('bead'); drops.splice(k, 1); setBoardBead(d.slot, d.idx); } else setBoardBead(d.slot, d.idx, _dp);
     busy = true;
@@ -4185,7 +4945,7 @@ listen(window, 'keydown', e => {
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && document.body.dataset.bead === 'on' && view.target === 1 && dm.dataset.open !== 'true') { e.preventDefault(); if (workStage === 'tape') undoTape(); else if (workStage === 'bead') undoBead(); }
 });
 // 돋보기: 누르면 보드 위에 큰 칸 3×3(12×12 돌기) 노란 윤곽이 커서를 따라 칸에 맞춰 움직이고, 클릭하면 그 영역으로 확대
-let magMode = '';
+let magMode = '', magPointer = null;
 const MAG = { n: 3 * BEAD.per, sx: 0, sy: 0, cur: new THREE.Vector3(), amt: 0 };
 const magU = { uAmt: { value: 0 }, uTime: { value: 0 }, uHalf: { value: MAG.n * PEGS.pitch / 2 } };
 const magGlow = (() => {
@@ -4213,40 +4973,72 @@ function magTarget() {                // 커서 아래 큰 칸을 가운데로 �
 }
 const magCenter = out => out.set(PEGS.x0 + (MAG.sx * BEAD.per + (MAG.n - 1) / 2) * PEGS.pitch, PEGS.top, PEGS.z0 + (MAG.sy * BEAD.per + (MAG.n - 1) / 2) * PEGS.pitch);
 function setMag(mode) {
+  magPointer = null;
   magMode = mode; document.body.dataset.mag = mode;
   btArea.setAttribute('aria-pressed', String(mode === 'pick'));
   if (mode === 'pick') { magTarget(); magCenter(MAG.cur); setZoomOpen(false); }
   needRender = true;
 }
-btArea.addEventListener('click', () => setMag(magMode === 'pick' ? '' : 'pick'));
+btArea.addEventListener('click', () => {
+  if (magMode === 'zoom') exitZoom();
+  else setMag(magMode === 'pick' ? '' : 'pick');
+});
 // 화면 배율(50~200%): 돋보기를 누르면 옆에 세로 막대가 열림. 확대돼 있을 때 커서가 화면 가장자리로 가면 그쪽으로 화면이 움직임
 const zoomWrap = $('zoomWrap'), zsTrack = $('zsTrack'), zsThumb = $('zsThumb'), zsFill = $('zsFill'), zsVal = $('zsVal'), zoomSlider = $('zoomSlider');
 function setZoomOpen(open) { zoomWrap.dataset.open = String(open); btZoom.setAttribute('aria-pressed', String(open)); btZoom.setAttribute('aria-expanded', String(open)); }
 function setZoomPct(p) {
+  if (magMode === 'zoom') { setMagScale(p); return; }
   p = Math.round(clamp(p, 50, 200) / 5) * 5; CZ.zt = p / 100;
-  const f = (p - 50) / 150; zsThumb.style.top = (1 - f) * 100 + '%'; zsFill.style.height = f * 100 + '%';
+  drawZoomSlider(p, 200);
+}
+function drawZoomSlider(p, max) {
+  zoomSlider.querySelector('.zs-end').textContent = max + '%';
+  zoomSlider.setAttribute('aria-valuemax', max);
+  const f = (p - 50) / (max - 50); zsThumb.style.top = (1 - f) * 100 + '%'; zsFill.style.height = f * 100 + '%';
   zsVal.textContent = p + '%'; zoomSlider.setAttribute('aria-valuenow', p); zoomSlider.setAttribute('aria-valuetext', p + '%');
 }
 setZoomPct(100);
 btZoom.addEventListener('click', () => { const open = zoomWrap.dataset.open !== 'true'; if (open && magMode === 'pick') setMag(''); setZoomOpen(open); });
 {
   let drag = false;
-  const fromY = y => { const r = zsTrack.getBoundingClientRect(); setZoomPct(50 + 150 * clamp(1 - (y - r.top) / r.height, 0, 1)); };
+  const fromY = y => { const r = zsTrack.getBoundingClientRect(); setZoomPct(50 + (magMode === 'zoom' ? 50 : 150) * clamp(1 - (y - r.top) / r.height, 0, 1)); };
   zoomSlider.addEventListener('pointerdown', e => { if (e.button !== 0) return; drag = true; try { zoomSlider.setPointerCapture(e.pointerId); } catch {} fromY(e.clientY); e.preventDefault(); });
   zoomSlider.addEventListener('pointermove', e => { if (drag) fromY(e.clientY); });
   const end = () => { drag = false; };
   zoomSlider.addEventListener('pointerup', end); zoomSlider.addEventListener('pointercancel', end);
   zoomSlider.addEventListener('keydown', e => {
-    const p = Math.round(CZ.zt * 100), k = { ArrowUp: 5, ArrowRight: 5, ArrowDown: -5, ArrowLeft: -5, PageUp: 25, PageDown: -25 }[e.key];
+    const p = Math.round((magMode === 'zoom' ? zoomV.scale : CZ.zt) * 100), k = { ArrowUp: 5, ArrowRight: 5, ArrowDown: -5, ArrowLeft: -5, PageUp: 25, PageDown: -25 }[e.key];
     if (k) { setZoomPct(p + k); e.preventDefault(); } else if (e.key === 'Home') { setZoomPct(50); e.preventDefault(); } else if (e.key === 'End') { setZoomPct(200); e.preventDefault(); }
   });
 }
-let ptrOnCanvas = false;
+let contactAiming = false, ptrOnCanvas = false;
+listen(renderer.domElement, 'pointerdown', e => { contactAiming = isContactPointer(e); }, true);
 listen(renderer.domElement, 'pointerenter', () => { ptrOnCanvas = true; });
 listen(renderer.domElement, 'pointermove', () => { ptrOnCanvas = true; });
 listen(renderer.domElement, 'pointerleave', () => { ptrOnCanvas = false; });
 const ZEDGE = 70;                            // 화면 가장자리에서 이만큼(px) 안쪽부터 움직이기 시작
 const panKeys = new Set();
+const stick = $('panStick');
+const axis = { x:0, z:0, id:null };
+function centerStick() {
+  axis.x = axis.z = 0; axis.id = null;
+  stick.firstElementChild.style.transform = '';
+}
+function moveStick(e) {
+  if (axis.id !== e.pointerId) return;
+  const r = stick.getBoundingClientRect(), travel = r.width * .28;
+  const x = (e.clientX-r.left-r.width/2)/travel, z = (e.clientY-r.top-r.height/2)/travel;
+  const length = Math.hypot(x,z), scale = length < .12 ? 0 : 1/Math.max(1,length);
+  axis.x = x*scale; axis.z = z*scale;
+  stick.firstElementChild.style.transform = 'translate('+axis.x*travel+'px,'+axis.z*travel+'px)';
+}
+stick.addEventListener('pointerdown', e => {
+  if (axis.id !== null || !canMoveBoard()) return;
+  axis.id=e.pointerId; stick.setPointerCapture(e.pointerId); moveStick(e);
+});
+stick.addEventListener('pointermove',moveStick);
+for (const event of ['pointerup','pointercancel','lostpointercapture']) stick.addEventListener(event,e=>{if(axis.id===e.pointerId) centerStick();});
+listen(window,'blur',centerStick);
 function canMoveBoard() {
   return view.t === 1 && view.target === 1 && !wallV.t && !wallV.target &&
     dm.dataset.open !== 'true' && !document.body.inert && !document.querySelector('dialog[open]') &&
@@ -4262,11 +5054,12 @@ listen(window, 'keyup', e => panKeys.delete(e.code));
 listen(window, 'blur', () => panKeys.clear());
 function updateCloseZoom(dt) {
   if (panKeys.size && !canMoveBoard()) panKeys.clear();
-  const dx = +panKeys.has('KeyD') - panKeys.has('KeyA');
-  const dz = +panKeys.has('KeyS') - panKeys.has('KeyW');
+  if (axis.id !== null && !canMoveBoard()) centerStick();
+  const dx = axis.x + +panKeys.has('KeyD') - panKeys.has('KeyA');
+  const dz = axis.z + +panKeys.has('KeyS') - panKeys.has('KeyW');
   const len = Math.hypot(dx,dz);
   if (len && zoomV.t === 1 && zoomV.target === 1) {
-    const speed = PEGS.pitch * 10 * dt / len;
+    const speed = PEGS.pitch * 10 * dt / Math.max(1,len);
     const margin = (DN - MAG.n) * PEGS.pitch / 2;
     zoomV.center.x = clamp(zoomV.center.x + dx * speed, PEGS.x0 + (MAG.n-1)*PEGS.pitch/2, PEGS.x0 + (MAG.n-1)*PEGS.pitch/2 + 2*margin);
     zoomV.center.z = clamp(zoomV.center.z + dz * speed, PEGS.z0 + (MAG.n-1)*PEGS.pitch/2, PEGS.z0 + (MAG.n-1)*PEGS.pitch/2 + 2*margin);
@@ -4278,14 +5071,14 @@ function updateCloseZoom(dt) {
   // 옮길 수 있는 범위: 확대한 만큼만 (보드 밖으로 너무 나가지 않게). 100% 이하에서는 가운데로 돌아옴
   const lim = BEAD.S * .5;
   let vx = 0, vz = 0;
-  const canPan = CZ.z > 1.001 && view.t === 1 && view.target === 1 && wallV.t === 0 && zoomV.t === 0 && !magMode && ptrOnCanvas && lastPtr.x !== null
+  const canPan = !contactAiming && CZ.z > 1.001 && view.t === 1 && view.target === 1 && wallV.t === 0 && zoomV.t === 0 && !magMode && ptrOnCanvas && lastPtr.x !== null
     && dm.dataset.open !== 'true' && (finale === 'none' || finale === 'done');
   if (canPan) {
     const ex0 = lastPtr.x, ey0 = lastPtr.y, W = innerWidth, H = innerHeight;
     const push = d => d < ZEDGE ? (1 - d / ZEDGE) ** 2 : 0;
     vx = push(W - ex0) - push(ex0); vz = push(H - ey0) - push(ey0);      // 화면 아래 = 보드 앞쪽(+z)
   }
-  if (len && !zoomV.t && !zoomV.target) { vx = dx / len; vz = dz / len; }
+  if (len && !zoomV.t && !zoomV.target) { vx = dx / Math.max(1,len); vz = dz / Math.max(1,len); }
   const sp = 0.32 / CZ.z;                    // 초당 최대 32cm(배율이 클수록 천천히)
   const nx = clamp(CZ.pan.x + vx * sp * dt, -lim, lim), nz = clamp(CZ.pan.z + vz * sp * dt, -lim, lim);
   if (nx !== CZ.pan.x || nz !== CZ.pan.z) { CZ.pan.x = nx; CZ.pan.z = nz; moved = true; }
@@ -4293,20 +5086,15 @@ function updateCloseZoom(dt) {
   return moved;
 }
 function resetCloseZoom() { panKeys.clear(); CZ.pan.set(0,0,0); setZoomPct(100); setZoomOpen(false); }   // 옮겨 간 화면은 배율이 100%로 돌아오는 동안 함께 가운데로
-const magRange = $('magRange');
 function setMagScale(value) {
-  magRange.value = value;
-  zoomV.scale = magRange.valueAsNumber / 100;
-  $('magValue').textContent = magRange.value + '%';
-  magRange.setAttribute('aria-valuetext', magRange.value + '%');
+  const percent = Math.round(clamp(value, 50, 100) / 5) * 5;
+  zoomV.scale = percent / 100;
+  drawZoomSlider(percent, 100);
   placeCamera();
   needRender = true;
 }
-magRange.addEventListener('input', () => setMagScale(magRange.value));
-$('magMinus').addEventListener('click', () => setMagScale(magRange.valueAsNumber - 5));
-$('magScale').addEventListener('pointerdown', e => e.stopPropagation());
 function enterZoom() { setMagScale(100); magTarget(); magCenter(zoomV.center); setMag('zoom'); zoomV.target = 1; }
-function exitZoom() { zoomV.target = 0; setMag(''); }
+function exitZoom() { zoomV.target = 0; setMag(''); drawZoomSlider(Math.round(CZ.zt * 100), 200); }
 function updateMag(dt, t) {
   const want = magMode === 'pick' ? 1 : 0;
   if (MAG.amt === want && !want) return false;
@@ -4317,6 +5105,13 @@ function updateMag(dt, t) {
   return true;
 }
 listen(renderer.domElement, 'pointermove', () => { if (magMode === 'pick') renderer.domElement.style.cursor = 'crosshair'; });
+listen(renderer.domElement, 'pointerup', e => {
+  if (magMode !== 'pick' || e.pointerId !== magPointer) return;
+  lastPtr.x = e.clientX; lastPtr.y = e.clientY;
+  enterZoom();
+});
+listen(renderer.domElement, 'pointercancel', e => { if (e.pointerId === magPointer) magPointer = null; });
+listen(renderer.domElement, 'lostpointercapture', e => { if (e.pointerId === magPointer) magPointer = null; });
 // Esc 순서: 확대 화면 → 돋보기 고르기 → (색 선택 풀기는 아래 기존 처리)
 listen(window, 'keydown', e => {
   if (e.key !== 'Escape' || dm.dataset.open === 'true' || !magMode) return;
@@ -4462,20 +5257,28 @@ function setStripMeshes(st, layer, done) {
   }
 }
 const TSTORE = 'tape.strips.v1';
-function saveStrips() { store.set(TSTORE, JSON.stringify(strips.map(st => ({ seed: st.seed, boardZ: BEAD.z, p: st.pts.flat().map(v => +v.toFixed(4)) })))); }
+let stripsDirty = false;
+function saveStrips() {
+  const saved = store.set(TSTORE, JSON.stringify(strips.map(st => ({ seed: st.seed, boardZ: BEAD.z, p: st.pts.flat().map(v => +v.toFixed(4)) }))));
+  stripsDirty = !saved;
+  return saved;
+}
 function rebuildStrips() { HG.t.fill(0); strips.forEach((st, i) => { setStripMeshes(st, i, true); splatStrip(st); }); }
 buildHeightGrid();
 (function loadStrips() {
   try {
-    const arr = JSON.parse(store.get(TSTORE) || '[]');
-    if (!Array.isArray(arr)) return;
+    const arr = store.json(TSTORE, [], Array.isArray);
     for (const o of arr) {
-      if (!o || !Array.isArray(o.p) || o.p.length < 4 || !o.p.every(Number.isFinite)) continue;
+      if (!o || !Array.isArray(o.p) || o.p.length < 4 || o.p.length % 2 !== 0 ||
+        !o.p.every(Number.isFinite) || !Number.isFinite(o.boardZ ?? .36)) {
+        unreadableStorage.add(workKey(TSTORE));
+        continue;
+      }
       const pts = []; for (let i = 0; i + 1 < o.p.length; i += 2) pts.push([o.p[i], o.p[i + 1] + (BEAD.z - (o.boardZ ?? .36))]);
       strips.push({ pts, seed: o.seed | 0 });
     }
     rebuildStrips();
-  } catch {}
+  } catch { unreadableStorage.add(workKey(TSTORE)); }
 })();
 // 되돌리기: 마지막 줄이 살짝 들리며 서서히 사라짐 (떼어내기)
 const tapeGhosts = [];
@@ -4557,12 +5360,11 @@ const rollGlow = [ringGlow(0.0007, TP.R, 0.012, 0.003, 1.2)];
 let rollGlowAmt = 0;
 // 5) 단계 전환과 입력
 const nextBtn = $('nextBtn');
-let workRecord;
-try { workRecord = JSON.parse(store.get('studio.work') || 'null'); } catch { workRecord = null; }
+let workRecord = store.json('studio.work', null, value => value === null || isRecord(value));
 function saveRecord() { store.set('studio.work', JSON.stringify(workRecord)); }
-function setStage(s) { setTweezers(false); if (workRecord) { workRecord.stage = s; saveRecord(); } workStage = s; document.body.dataset.stage = s; needRender = true; }
+function setStage(s, persist = true) { setTweezers(false); if (workRecord) { workRecord.stage = s; if (persist) saveRecord(); } workStage = s; document.body.dataset.stage = s; needRender = true; }
 function goNext() {                         // 다음: 비즈 → 테이프 → 다리미
-  if (workStage === 'tape') { if (tapeMode !== 'rest') return; if (magMode === 'zoom') exitZoom(); else if (magMode) setMag(''); sound('switch', .72); setStage('iron'); beadAnalytics?.milestone?.('bead_05_iron'); if (ironDone) startTapeReady(); return; }
+  if (workStage === 'tape') { if (!strips.length || tapeMode !== 'rest') return; if (magMode === 'zoom') exitZoom(); else if (magMode) setMag(''); sound('switch', .72); setStage('iron'); beadAnalytics?.milestone?.('bead_05_iron'); if (ironDone) startTapeReady(); return; }
   if (workStage !== 'bead') return;
   deselectBead(); if (magMode === 'zoom') exitZoom(); else if (magMode) setMag('');
   buildHeightGrid(); rebuildStrips();
@@ -4653,7 +5455,7 @@ listen(window, 'keydown', e => {          // Esc: 든 테이프를 제자리에 
 function updateTape(dt, t) {
   let busy = false;
   // 후광
-  const gw = workStage === 'tape' && tapeMode === 'rest' && view.target === 1 && magMode !== 'pick' ? (rollHover ? 1 : 0.6) : 0;
+  const gw = 0;                              // 빛 안내는 쓰지 않음 (도구는 아래 막대나 소품을 직접 눌러 고름)
   if (rollGlowAmt !== gw || gw > 0) {
     rollGlowAmt = gw > rollGlowAmt ? Math.min(gw, rollGlowAmt + dt / 0.3) : Math.max(gw, rollGlowAmt - dt / 0.3);
     const e = rollGlowAmt * rollGlowAmt * (3 - 2 * rollGlowAmt);
@@ -4696,7 +5498,7 @@ function updateTape(dt, t) {
     if (u < 1 || tapeMode === 'pick') clearDeskProps(tapeRoll);
     if (u >= 1) {
       if (tapeMode === 'pick') tapeMode = 'held';
-      else { sound('wood', .78); tapeMode = 'rest'; tapeRoll.position.copy(tapeRest.p); tapeRoll.quaternion.copy(tapeRest.q); setRollShadow(true); delete document.body.dataset.held; }
+      else { sound('wood', .78); tapeMode = 'rest'; tapeRoll.position.copy(tapeRest.p); tapeRoll.quaternion.copy(tapeRest.q); setRollShadow(true); if (ironMode === 'rest') delete document.body.dataset.held; }
     }
   }
   // 늘어진 테이프 끝: 들고 있을 때만 (붙이는 중에는 바닥에 붙어 있음)
@@ -4824,7 +5626,7 @@ function ironHeldPose(outP, outQ) {
   outQ.copy(ironRest.q);
 }
 function pickUpIron() {
-  if (ironMode !== 'rest') return;
+  if (!strips.length || ironMode !== 'rest') return;
   beadAnalytics?.activity();
   sound('cloth');
   ironCursor(_ic); ironXZ.set(_ic.x, 0, _ic.z); ironContact = 0; ironHover = false;
@@ -4852,13 +5654,13 @@ function applyHeat(dt) {
 const doneToast = $('doneToast'), beadPreviewBox = $('beadPreview');
 let toastTimer = 0;
 function finishIron() {                      // 완성: 다리미를 내려놓고, 시안이 빛나며 '완성!'
-  ironDone = true; saveHeat(); heatDirty = false; beadAnalytics?.milestone?.('bead_06_complete');
+  ironDone = true; saveHeat(); beadAnalytics?.milestone?.('bead_06_complete');
   putDownIron();
   beadPreviewBox.dataset.done = 'true';
   doneToast.dataset.show = 'true'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { doneToast.dataset.show = 'false'; }, 2600);
   setTimeout(startTapeReady, 1100);         // 다리미가 제자리로 돌아가면 테이프 테두리가 빛남
 }
-const ironActive = () => workStage === 'iron' && finale === 'none' && view.target === 1 && view.t === 1 && dm.dataset.open !== 'true';
+const ironActive = () => strips.length > 0 && workStage === 'iron' && finale === 'none' && view.target === 1 && view.t === 1 && dm.dataset.open !== 'true';
 const overIron = e => { ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.intersectObject(iron, true).length > 0; };
 listen(renderer.domElement, 'pointermove', e => {
   if (!ironActive() || magMode === 'pick') { ironHover = false; return; }
@@ -4877,7 +5679,7 @@ listen(renderer.domElement, 'pointerdown', e => {
 function ironRelease() {
   ironPress = false;
   workshopAudio.setSteam(false);
-  if (heatDirty) { saveHeat(); heatDirty = false; }
+  if (heatDirty) saveHeat();
 }
 listen(renderer.domElement, 'pointerup', ironRelease);
 listen(renderer.domElement, 'pointercancel', ironRelease);
@@ -4900,7 +5702,7 @@ function updateIronGuide(t) {
 }
 function updateIron(dt, t) {
   let busy = updateSteam(dt);
-  const gw = workStage === 'iron' && ironMode === 'rest' && finale === 'none' && view.target === 1 && magMode !== 'pick' ? (ironHover ? 1 : 0.6) : 0;
+  const gw = 0;                              // 빛 안내는 쓰지 않음 (도구는 아래 막대나 소품을 직접 눌러 고름)
   if (ironGlowAmt !== gw || gw > 0) {
     ironGlowAmt = gw > ironGlowAmt ? Math.min(gw, ironGlowAmt + dt / 0.3) : Math.max(gw, ironGlowAmt - dt / 0.3);
     ironGlowMat.uniforms.uAmt.value = ironGlowAmt * ironGlowAmt * (3 - 2 * ironGlowAmt) * (1 - 0.45 * nightLevel);
@@ -4946,6 +5748,162 @@ function updateIron(dt, t) {
   ironBlob.material.opacity = 0.3 * clamp(1 - h / 0.1, 0.25, 1);
   return true;
 }
+/* ---------- 도구 고르기: 아래 막대의 1번(지금 쥔 도구) 목록 · 작업대 위 소품 직접 클릭 ----------
+   도구가 단계를 정함: 비즈 펜·집게 = bead, 테이프 = tape, 다리미 = iron. 앞으로는 언제든, 뒤로는 그 단계의 흔적이 없을 때만
+   (테이프를 한 줄도 안 붙였으면 비즈로, 다림질을 안 했으면 테이프로). 각 도구의 동작과 저장은 그대로 */
+const TOOL_SVG = {
+  hand: '<path d="M8 13V5.8a1.4 1.4 0 0 1 2.8 0V11m0-6.6a1.4 1.4 0 0 1 2.8 0V11m0-5.2a1.4 1.4 0 0 1 2.8 0V12m0-3.6a1.4 1.4 0 0 1 2.8 0v5.2c0 4.2-2.7 7.4-6.6 7.4h-.8c-2.3 0-3.7-.9-5-3l-3-4.4a1.4 1.4 0 0 1 2.2-1.7L8 13"/>',
+  pen: '<g transform="rotate(35 12 12)"><rect x="9.3" y="2" width="5.4" height="5" rx="1.3"/><path d="M10 7v9.5l2 4.5 2-4.5V7"/><path d="M12 9v6.5"/></g>',
+  tape: '<circle cx="10" cy="11" r="7"/><circle cx="10" cy="11" r="2.6"/><path d="M10 18h11v-2.6"/>',
+  iron: '<path d="M2.5 18h18.5c0-5.3-3.4-9-8.3-9H9.3C5.4 9 2.5 13 2.5 18z"/><path d="M8.6 9V6.2h8.2V9"/><path d="M6.5 14.5h.01M9.5 14.5h.01M12.5 14.5h.01" stroke-width="2.2"/>',
+  tweezers: '<g transform="rotate(35 12 12)"><path d="M10.4 2.5h3.2M10.4 2.5 8.6 14l2.6 7.5M13.6 2.5l1.8 11.5-2.6 7.5"/></g>',
+};
+const TOOL_NAME = { hand: '손', pen: '비즈 펜', tape: '테이프', iron: '다리미', tweezers: '집게' };
+const TOOL_TIP = {
+  hand: '손 · 들고 있는 도구를 내려놓아요',
+  pen: '비즈 펜 · 색을 담아 판에 비즈를 꽂아요',
+  tape: '테이프 · 비즈 위를 끌어서 덮어요',
+  iron: '다리미 · 테이프 위를 문질러 비즈를 녹여 붙여요',
+  tweezers: '집게 · 꽂은 비즈를 하나씩 빼요',
+};
+const PROP_LABEL = { pen: '비즈 채우기', tape: '테이핑하기', iron: '다림질하기' };
+const toolSvg = t => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOOL_SVG[t]}</svg>`;
+const btTool = $('btTool'), btToolTip = $('btToolTip'), toolWrap = $('toolWrap'), toolPop = $('toolPop'), propTip = $('propTip');
+const sentMilestones = new Set();
+const milestoneOnce = name => { if (!sentMilestones.has(name)) { sentMilestones.add(name); beadAnalytics?.milestone?.(name); } };
+function currentTool() {                     // 지금 쥔 도구는 각 도구의 상태에서 읽음 (따로 기억하지 않아 어긋나지 않음)
+  if (tapeMode !== 'rest' && tapeMode !== 'drop') return 'tape';
+  if (ironMode !== 'rest' && ironMode !== 'drop') return 'iron';
+  if (document.body.hasAttribute('data-tweezers')) return 'tweezers';
+  if (penWait || penSel >= 0) return 'pen';
+  return 'hand';
+}
+const heatStarted = () => placed.order.some(i => heat[i] > 0);
+const TAPE_REQUIRED = '테이핑 작업을 먼저 완료해주세요';
+function toolBlock(t) {                      // 고를 수 없으면 그 이유, 고를 수 있으면 ''
+  if (finale !== 'none') return '마무리 중에는 도구를 바꿀 수 없어요';
+  if (t === 'pen' || t === 'tweezers') {
+    if (heatStarted()) return '다림질을 시작한 뒤에는 비즈를 바꿀 수 없어요';
+    if (strips.length || liveStrip) return '테이프를 붙인 뒤에는 비즈를 바꿀 수 없어요 (뒤로 가기로 테이프를 떼면 다시 쓸 수 있어요)';
+  }
+  if (t === 'iron' && !strips.length) return TAPE_REQUIRED;
+  if (t === 'tape' && strips.length && heatStarted()) return '다림질을 시작한 뒤에는 테이프를 더 붙일 수 없어요';
+  return '';
+}
+function moveStage(to) {                     // 기존 '다음'과 같은 준비를 한 뒤 단계를 바꿈
+  const from = workStage; if (from === to) return;
+  if (magMode === 'zoom') exitZoom(); else if (magMode) setMag('');
+  sound('switch', .72);
+  if (from === 'bead') { buildHeightGrid(); rebuildStrips(); }
+  setStage(to);
+  if (from === 'bead') milestoneOnce('bead_04_tape');
+  if (to === 'iron') { milestoneOnce('bead_05_iron'); if (ironDone) startTapeReady(); }
+}
+function chooseTool(t, button = btTool) {
+  const reason = toolBlock(t);
+  if (reason === TAPE_REQUIRED) {
+    const message = $('tapeRequired');
+    message.hidden = false;
+    for (const el of [button, message]) {
+      el.classList.remove('tape-warning');
+      void el.offsetWidth;
+      el.classList.add('tape-warning');
+    }
+  }
+  if (reason || (t === currentTool() && t !== 'hand')) return;
+  closeToolPop();
+  deselectBead(); setTweezers(false); putDownTape(); putDownIron();          // 쥐고 있던 도구는 내려놓음
+  if (t === 'hand') return;
+  moveStage(t === 'pen' || t === 'tweezers' ? 'bead' : t);
+  if (t === 'pen') penWait = true;           // 색은 위 팔레트에서 고르면 그때 펜을 쥠
+  else if (t === 'tweezers') setTweezers(true);
+  else if (t === 'tape') pickUpTape();
+  else if (t === 'iron') pickUpIron();
+  needRender = true;
+}
+// 1번 버튼과 목록
+let shownTool = '';
+function showTool(t) {
+  shownTool = t;
+  btTool.innerHTML = toolSvg(t);
+  btTool.setAttribute('aria-label', `지금 쥔 도구: ${TOOL_NAME[t]}. 눌러서 도구 바꾸기`);
+  btToolTip.textContent = t === 'hand' ? '손 · 눌러서 쓸 도구를 골라요' : `${TOOL_TIP[t]} · 눌러서 도구를 바꿔요`;
+  document.body.toggleAttribute('data-penwait', penWait && penSel < 0);
+}
+$('tapeRequired').addEventListener('animationend', e => { e.currentTarget.hidden = true; });
+function openToolPop() {
+  const cur = currentTool(), list = (cur === 'hand' ? [] : ['hand']).concat(['pen', 'tape', 'iron', 'tweezers'].filter(t => t !== cur));
+  toolPop.replaceChildren(...list.map(t => {
+    const why = toolBlock(t), item = document.createElement('div'), b = document.createElement('button');
+    item.className = 'tp-item';
+    b.className = 'bt-btn'; b.innerHTML = toolSvg(t); b.setAttribute('role', 'menuitem');
+    b.setAttribute('aria-label', why ? `${TOOL_NAME[t]} (지금은 쓸 수 없음: ${why})` : TOOL_NAME[t]);
+    if (why) b.setAttribute('aria-disabled', 'true');
+    b.addEventListener('click', e => { e.stopPropagation(); chooseTool(t, b); });
+    const tip = document.createElement('span'); tip.className = 'bt-tip'; tip.setAttribute('role', 'tooltip');
+    tip.textContent = why ? `${TOOL_NAME[t]} · ${why}` : TOOL_TIP[t];
+    item.append(b, tip); return item;
+  }));
+  toolWrap.dataset.open = 'true'; btTool.setAttribute('aria-expanded', 'true');
+}
+function closeToolPop() { toolWrap.dataset.open = 'false'; btTool.setAttribute('aria-expanded', 'false'); }
+btTool.addEventListener('click', e => { e.stopPropagation(); if (toolWrap.dataset.open === 'true') closeToolPop(); else openToolPop(); });
+listen(window, 'pointerdown', e => { if (toolWrap.dataset.open === 'true' && e.target.id !== 'touchBack' && !toolWrap.contains(e.target)) closeToolPop(); }, true);
+listen(window, 'keydown', e => {             // Esc: 목록 → 집게·색 고르기 대기 순서로 닫음 (테이프·다리미·펜은 각자의 Esc)
+  if (e.key !== 'Escape' || dm.dataset.open === 'true' || magMode) return;
+  if (toolWrap.dataset.open === 'true') { closeToolPop(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (document.body.hasAttribute('data-tweezers')) { setTweezers(false); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (penWait && penSel < 0) { penWait = false; e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+// 작업대 위 소품: 커서를 올리면 아주 살짝 뜨고 옆에 할 일, 누르면 그 도구를 쥠 (집게는 누르면 쥠)
+const PROP_LIFT = 0.007;
+const props = {
+  pen: { obj: pen, amt: 0, applied: 0, rest: () => penMode === 'rest' },
+  tape: { obj: tapeRoll, amt: 0, applied: 0, rest: () => tapeMode === 'rest' },
+  iron: { obj: iron, amt: 0, applied: 0, rest: () => ironMode === 'rest' },
+};
+let hoverProp = '';
+const propsLive = () => view.t === 1 && view.target === 1 && document.body.dataset.bead === 'on' && finale === 'none' && dm.dataset.open !== 'true'
+  && magMode !== 'pick' && ex.mode === 'none' && !lineRun && !pressing;
+function propAt(e) {
+  if (!propsLive()) return '';
+  if (penMode === 'rest') { ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); if (ray.intersectObject(pen, true).length) return 'pen'; }
+  if (tapeMode === 'rest' && overRoll(e)) return 'tape';
+  if (ironMode === 'rest' && overIron(e)) return 'iron';
+  if (!document.body.hasAttribute('data-tweezers') && hitTest(e, tweezerHit)) return 'tweezers';
+  return '';
+}
+listen(renderer.domElement, 'pointermove', e => {
+  const p = propAt(e), why = p ? toolBlock(p) : '';
+  hoverProp = p && p !== 'tweezers' && !why ? p : '';
+  const label = p === 'tweezers' ? (why ? `집게 · ${why}` : '') : p ? (why || PROP_LABEL[p]) : '';
+  propTip.textContent = label; propTip.dataset.show = String(!!label); propTip.dataset.block = String(!!why);
+  if (label) { propTip.style.left = `${e.clientX + 16}px`; propTip.style.top = `${e.clientY - 12}px`; }
+  if (p) renderer.domElement.style.cursor = why ? 'not-allowed' : 'pointer';
+});
+listen(renderer.domElement, 'pointerleave', () => { hoverProp = ''; propTip.dataset.show = 'false'; });
+listen(renderer.domElement, 'pointerdown', e => {   // 다른 입력보다 먼저 봄 (소품을 누른 것이면 칠하기·테이프 붙이기 등으로 넘기지 않음)
+  if (e.button !== 0) return;
+  const p = propAt(e); if (!p) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  hoverProp = ''; propTip.dataset.show = 'false';
+  chooseTool(p);
+}, true);
+function updateTools(dt) {                   // 1번 버튼 그림을 지금 쥔 도구에 맞추고, 올려 둔 소품을 살짝 띄움
+  let busy = false;
+  const t = currentTool();
+  if (t !== shownTool || document.body.hasAttribute('data-penwait') !== (penWait && penSel < 0)) showTool(t);
+  for (const [k, s] of Object.entries(props)) {
+    if (!s.rest()) { s.amt = 0; s.applied = 0; continue; }
+    const goal = hoverProp === k ? 1 : 0;
+    if (s.amt === goal && s.applied === s.amt * PROP_LIFT) continue;
+    s.amt = goal > s.amt ? Math.min(1, s.amt + dt / 0.18) : Math.max(0, s.amt - dt / 0.18);
+    const want = PROP_LIFT * s.amt * s.amt * (3 - 2 * s.amt);
+    s.obj.position.y += want - s.applied; s.applied = want; busy = true;
+  }
+  return busy;
+}
+
 // 이미 다 다려진 상태로 불러왔으면 완성 표시 유지
 if (placed.order.length && placed.order.every(i => heat[i] >= 1)) { ironDone = true; beadPreviewBox.dataset.done = 'true'; }
 drawBeadPreview();
@@ -5154,30 +6112,41 @@ function cursorAt(y, out) {
   ndc.set(lastPtr.x / innerWidth * 2 - 1, -(lastPtr.y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
   _fPlane.constant = -y; return ray.ray.intersectPlane(_fPlane, out);
 }
-function nearTapeEdge() {
-  if (!TM.B || !cursorAt(0.02, _fh)) return null;
-  const i = Math.round((_fh.x - TM.x0) / TM.w * TM.n), j = Math.round((_fh.z - TM.z0) / TM.w * TM.n);
-  if (i < 0 || j < 0 || i >= TM.n || j >= TM.n) return null;
-  const b = TM.B[j * TM.n + i]; return b > 0.07 && b < 0.93 ? _fh.clone() : null;
+function tapeMaskAt(x, z) {
+  const i = Math.round((x - TM.x0) / TM.w * TM.n), j = Math.round((z - TM.z0) / TM.w * TM.n);
+  return i < 0 || j < 0 || i >= TM.n || j >= TM.n ? 0 : TM.B[j * TM.n + i];
 }
-function nearBeadEdge() {                   // 떠 있는 비즈판의 가장자리(비즈와 빈칸이 맞닿는 곳) 근처인가
+function nearTapeEdge(touch = false) {
+  if (!TM.B || !cursorAt(0.02, _fh)) return null;
+  const {x, z} = _fh, mask = tapeMaskAt(x, z);
+  if (!touch) return mask > 0.07 && mask < 0.93 ? _fh.clone() : null;
+  if (mask > 0.12) return _fh.clone();
+  const reach = PEGS.pitch * 1.6;
+  for (const [dx, dz] of [[reach, 0], [-reach, 0], [0, reach], [0, -reach]]) {
+    if (tapeMaskAt(x + dx, z + dz) > 0.12) return new THREE.Vector3(x + dx, _fh.y, z + dz);
+  }
+  return null;
+}
+function nearBeadEdge(touch = false) {      // 떠 있는 비즈판의 가장자리(비즈와 빈칸이 맞닿는 곳) 근처인가
   if (!piece) return null;
   piece.grp.getWorldPosition(_fa);
   if (!cursorAt(_fa.y, _fh)) return null;
   _fb.copy(_fh); piece.grp.worldToLocal(_fb);
   const gi = (piece.C.x + _fb.x - PEGS.x0) / PEGS.pitch, gj = (piece.C.z + _fb.z - PEGS.z0) / PEGS.pitch;
   let bead = false, empty = false;
-  for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
+  const radius = touch ? 3 : 2;
+  for (let dj = -radius; dj <= radius; dj++) for (let di = -radius; di <= radius; di++) {
     const pi = Math.round(gi) + di, pj = Math.round(gj) + dj, dist = Math.hypot(gi - pi, gj - pj);
     const has = pi >= 0 && pj >= 0 && pi < DN && pj < DN && !!placed.col[pj * DN + pi];
-    if (has && dist <= 1.6) bead = true;
-    if (!has && dist <= 1.3) empty = true;
+    if (has && dist <= (touch ? 2.5 : 1.6)) bead = true;
+    if (!has && dist <= (touch ? 2.2 : 1.3)) empty = true;
   }
   return bead && empty ? _fh.clone() : null;
 }
 // 4) 단계 진행
 function startTapeReady() {                  // 다림질 완성 뒤: 비즈는 녹아 붙은 판으로 바뀌고, 테이프 테두리가 빛남
   if (finale !== 'none' || !ironDone || !placed.order.length) return;
+  if (magMode) exitZoom();
   resetCloseZoom();
   buildPiece(); boardBeads.visible = false;
   for (const st of strips) if (st.mesh) st.mesh.material = peelStripMat;
@@ -5209,11 +6178,11 @@ function bakeFlip() {                       // 다 뜯기면 = 축 둘레로 반
   peelU.uPOn.value = 0;
   startLift();
 }
-function startLift() {                      // 비즈판 가운데가 원래 자리 위 공중으로
+function startLift(persist = true) {        // 비즈판 가운데가 원래 자리 위 공중으로
   fin.sheet.updateMatrixWorld(true); piece.grp.getWorldPosition(_fa);
   fin.from = fin.sheet.position.clone();
   fin.to = fin.from.clone().add(new THREE.Vector3(piece.C.x - _fa.x, 0.1 - _fa.y, piece.C.z - _fa.z));
-  if (workRecord) { workRecord.lift = { boardZ: BEAD.z, p: fin.sheet.position.toArray(), q: fin.sheet.quaternion.toArray() }; saveRecord(); }
+  if (workRecord && persist) { workRecord.lift = { boardZ: BEAD.z, p: fin.sheet.position.toArray(), q: fin.sheet.quaternion.toArray() }; saveRecord(); }
   fin.t = 0; setFinale('lift');
 }
 function startPeel2(G) {
@@ -5271,7 +6240,7 @@ function startFly() {
 }
 function exitFinal() {                      // 완성 화면을 닫으면 완성작은 보드 위에 그대로 놓임
   if (finale !== 'final') return;
-  Object.assign(fin, { t: 0, p0: piece.grp.position.clone(), q0: piece.grp.quaternion.clone(), s0: piece.grp.scale.x, rot: false });
+  Object.assign(fin, { t: 0, p0: piece.grp.position.clone(), q0: piece.grp.quaternion.clone(), s0: piece.grp.scale.x, rot: null });
   setFinale('back');
 }
 function restDone() {                       // 불러올 때: 끝난 작품은 보드 위에, 테이프는 없음
@@ -5296,8 +6265,17 @@ function onSheet() {                         // 커서가 떠 있는 테이프·
   return Math.abs(_fb.x - piece.C.x) < hx && Math.abs(_fb.z - piece.C.z) < hz ? _fh.clone() : null;
 }
 const finActive = () => view.target === 1 && view.t === 1 && dm.dataset.open !== 'true' && !magMode;
+function trackFinalRotation(e) {
+  const drag = fin.rot;
+  if (drag?.id !== e.pointerId || drag.released) return;
+  drag.dx += e.clientX - drag.x;
+  drag.dy += e.clientY - drag.y;
+  drag.x = e.clientX;
+  drag.y = e.clientY;
+}
 listen(renderer.domElement, 'pointermove', e => {
   if (!finActive() || finale === 'none' || finale === 'done' || finale === 'exhibit') return;
+  if (fin.rot) trackFinalRotation(e);
   if (fin.drag || fin.rot || fin.rotS) { renderer.domElement.style.cursor = 'grabbing'; return; }
   let rotHere = false;
   if (finale === 'tape') fin.hover = !!nearTapeEdge();
@@ -5306,31 +6284,55 @@ listen(renderer.domElement, 'pointermove', e => {
   renderer.domElement.style.cursor = fin.hover ? 'grab' : rotHere ? ROT_CURSOR : '';
 });
 listen(renderer.domElement, 'pointerdown', e => {
-  if (e.button !== 0 || !finActive()) return;
+  if (e.button !== 0 || !finActive() || (fin.rot && !fin.rot.released) || fin.touchPeel) return;
   lastPtr.x = e.clientX; lastPtr.y = e.clientY;
+  const touch = isContactPointer(e);
   let G = null;
-  if (finale === 'tape' && (G = nearTapeEdge())) startPeel1(G);
-  else if (finale === 'lifted' && (G = nearBeadEdge())) startPeel2(G);
+  if (finale === 'tape' && (G = nearTapeEdge(touch))) startPeel1(G);
+  else if (finale === 'lifted' && (G = nearBeadEdge(touch))) startPeel2(G);
   else if (finale === 'lifted' && (G = onSheet())) {         // 테이프 부분을 잡으면 비즈판 가운데를 축으로 회전
     piece.grp.getWorldPosition(_fa);
     fin.rotS = { c: _fa.clone(), y: G.y, ang: Math.atan2(G.z - _fa.z, G.x - _fa.x) };
   }
-  else if (finale === 'final') Object.assign(fin, { rot: true, px: e.clientX, py: e.clientY });
+  else if (finale === 'final') {
+    fin.vel.set(0, 0);
+    fin.rot = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: fin.rot?.dx ?? 0, dy: fin.rot?.dy ?? 0, released: false };
+  }
   else return;
+  if (touch && fin.drag) fin.touchPeel = { id: e.pointerId, x: e.clientX, y: e.clientY, progress: 0 };
   try { renderer.domElement.setPointerCapture(e.pointerId); } catch {}
   renderer.domElement.style.cursor = 'grabbing';
 });
-const finRelease = () => {
-  if (fin.rot) fin.rot = false;
+function updateTouchPeel(e) {
+  const gesture = fin.touchPeel;
+  if (!gesture || e.pointerId !== gesture.id) return;
+  const travel = clamp(Math.min(innerWidth, innerHeight) * .16, 64, 150);
+  gesture.progress = clamp(Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) / travel, 0, 1);
+}
+listen(renderer.domElement, 'pointermove', updateTouchPeel);
+const finRelease = e => {
+  if (fin.rot) {
+    if (e.pointerId !== undefined && fin.rot.id !== e.pointerId) return;
+    if (e.type === 'pointerup') trackFinalRotation(e);
+    fin.rot.released = true;
+    renderer.domElement.style.cursor = 'grab';
+  }
+  if (fin.touchPeel && e.pointerId !== undefined && fin.touchPeel.id !== e.pointerId) return;
   if (fin.rotS) { fin.rotS = null; renderer.domElement.style.cursor = ''; }
   if (!fin.drag) return;
   fin.drag = false;
-  if (finale === 'peel1') fin.target = fin.f > fin.fEnd * 0.45 ? fin.fEnd : 0;
-  if (finale === 'peel2') fin.target = fin.a > Math.PI / 2 ? Math.PI : 0;
+  const touch = fin.touchPeel;
+  if (touch && e.type === 'pointerup') updateTouchPeel(e);
+  const complete = touch ? e.type === 'pointerup' && touch.progress >= .45 :
+    finale === 'peel1' ? fin.f > fin.fEnd * .45 : fin.a > Math.PI / 2;
+  if (finale === 'peel1') fin.target = complete ? fin.fEnd : 0;
+  if (finale === 'peel2') fin.target = complete ? Math.PI : 0;
+  fin.touchPeel = null;
   renderer.domElement.style.cursor = '';
 };
 listen(renderer.domElement, 'pointerup', finRelease);
 listen(renderer.domElement, 'pointercancel', finRelease);
+listen(renderer.domElement, 'lostpointercapture', finRelease);
 listen(window, 'blur', finRelease);
 listen(window, 'keydown', e => {          // 완성 화면: Esc로 닫음 / 뜯는 중·움직이는 중에는 Esc를 막음
   if (e.key !== 'Escape' || dm.dataset.open === 'true') return;
@@ -5352,7 +6354,9 @@ function updateFinale(dt, t) {
   tapeGlow.visible = false;
   if (finale === 'peel1') {
     const previousFold = fin.f;
-    if (fin.drag && cursorAt(0.02, _fh)) {
+    if (fin.drag && fin.touchPeel) {
+      fin.f += (fin.touchPeel.progress * fin.fEnd - fin.f) * (1 - Math.exp(-dt * 18));
+    } else if (fin.drag && cursorAt(0.02, _fh)) {
       const want = clamp(0.5 * ((_fh.x - fin.O.x) * fin.d.x + (_fh.z - fin.O.y) * fin.d.y), 0, fin.fEnd);
       fin.f += (want - fin.f) * (1 - Math.exp(-dt * 18));
     } else if (fin.target !== null) {
@@ -5395,7 +6399,9 @@ function updateFinale(dt, t) {
     // 서서히 떼기: 비즈판(단단함)은 맞은편 끝을 축으로 들리고, 아직 붙어 있는 곳의 테이프는 비즈를 따라 딸려 올라감.
     // 떨어지는 경계(sf)는 테이프가 버틸 수 있는 높이(TENT.lift)를 넘을 때마다 조금씩 툭툭 앞으로 감. 다 떨어지면 테이프가 튕기듯 내려앉음
     const rate = fin.rel ? 14 : 4;           // 붙어 있는 동안은 커서보다 끈적하게 느리게 따라옴
-    if (fin.drag && cursorAt(fin.H.y, _fh)) {
+    if (fin.drag && fin.touchPeel) {
+      fin.a += (fin.touchPeel.progress * Math.PI - fin.a) * (1 - Math.exp(-dt * rate));
+    } else if (fin.drag && cursorAt(fin.H.y, _fh)) {
       const u = clamp((_fh.x - fin.G2.x) * fin.d2.x + (_fh.z - fin.G2.z) * fin.d2.y, 0, 2 * fin.span2);
       fin.a += (Math.acos(1 - u / fin.span2) - fin.a) * (1 - Math.exp(-dt * rate));
     } else if (fin.target !== null) {
@@ -5447,7 +6453,12 @@ function updateFinale(dt, t) {
   if (finale === 'final') {
     // 끌어서 어느 방향으로든 돌림 (놓으면 부드럽게 멈춤)
     let dx = 0, dy = 0;
-    if (fin.rot && lastPtr.x !== null) { dx = lastPtr.x - fin.px; dy = lastPtr.y - fin.py; fin.px = lastPtr.x; fin.py = lastPtr.y; fin.vel.set(dx, dy).divideScalar(Math.max(dt, 1e-3)); }
+    if (fin.rot) {
+      dx = fin.rot.dx; dy = fin.rot.dy;
+      if (dx || dy || !fin.rot.released) fin.vel.set(dx, dy).divideScalar(Math.max(dt, 1e-3));
+      if (fin.rot.released) fin.rot = null;
+      else fin.rot.dx = fin.rot.dy = 0;
+    }
     else { fin.vel.multiplyScalar(Math.exp(-dt * 3.5)); dx = fin.vel.x * dt; dy = fin.vel.y * dt; }
     if (fin.rot && Math.hypot(dx, dy) > 1) sound('brush', .38, .10);
     if (dx || dy) {
@@ -5473,7 +6484,16 @@ function updateFinale(dt, t) {
 // to(카메라가 벽 쪽으로 돌고 작품이 커서로 옴) → hold(커서를 따라감) → pending(팝업) → stick(판에 붙음) → shown → leave(방으로, 보드는 비워짐)
 // hold에서 Esc → cancel(작품은 보드 위로, 카메라는 책상으로)
 const EXSTORE = 'wall.pieces.v1';
+let wallReadFailed = false, wallRaw = null;
 const wallPieceMat = new THREE.MeshStandardMaterial(fusedPlastic);
+for (const mat of [pieceMat, wallPieceMat]) {
+  const compile = mat.onBeforeCompile;
+  mat.onBeforeCompile = function (shader, renderer) {
+    compile.call(this, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>',
+      'outgoingLight += diffuseColor.rgb * 0.34;\n#include <opaque_fragment>');
+  };
+}
 const EX = { hover: 0.014, gapZ: 0.0004, margin: 0.012, s: 0.25 };   // s: 벽에 붙일 때 크기 (가로·세로 각각 1/4)
 const exQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);   // 다린 면이 앞(+z), 도안 위쪽(보드의 벽 쪽)이 위
 const PINS = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sy]) => [sx * (BOARD.w / 2 - 0.027), BOARD.cy + sy * (BOARD.h / 2 - 0.032)]);
@@ -5498,9 +6518,16 @@ function stickAt(pc, sh, x, y) {             // 판에 평평하게 붙은 모�
   setShadow(sh, x, y, 0.0006, -0.0012, 0.3, 1);
 }
 function saveWall(pieces = wallPieces) {
-  return store.set(EXSTORE, JSON.stringify(pieces.map(w => ({
-    x: +w.x.toFixed(4), y: +w.y.toFixed(4), n: w.n || 32, idx: w.idx, col: w.col, started: w.started, finished: w.finished,
-  }))));
+  if (wallReadFailed) return false;
+  try {
+    if (gameStorage.getItem(EXSTORE) !== wallRaw) return false;
+    const raw = JSON.stringify(pieces.map(w => ({
+      x: +w.x.toFixed(4), y: +w.y.toFixed(4), n: w.n || 32, idx: w.idx, col: w.col, started: w.started, finished: w.finished,
+    })));
+    gameStorage.setItem(EXSTORE, raw);
+    wallRaw = raw;
+    return true;
+  } catch { return false; }
 }
 function wallHash() {                        // 이미 붙인 비즈 자리 (겹침 검사용 칸 나눔)
   const H = new Map(), p = PEGS.pitch * EX.s;
@@ -5550,10 +6577,11 @@ function positionPop() {                     // 작품 오른쪽 옆 (자리가 
 }
 function startExhibit() {
   if ((finale !== 'final' && finale !== 'done') || !piece || ex.mode !== 'none' || view.t !== 1 || view.target !== 1) return;
+  if (workLoadFailed()) { window.alert('작업 데이터를 읽지 못했어요. 기존 작업을 보존했어요.'); return; }
   beadAnalytics?.activity();
   sound('cloth');
   const fromFinal = finale === 'final';
-  fin.rot = false; if (fin.vel) fin.vel.set(0, 0);
+  fin.rot = null; if (fin.vel) fin.vel.set(0, 0);
   scene.attach(piece.grp);
   ex = { mode: 'to', t: 0, pc: piece, fromFinal, p0: piece.grp.position.clone(), q0: piece.grp.quaternion.clone(), s0: piece.grp.scale.x, em0: pieceMat.emissiveIntensity,
     cur: new THREE.Vector2(0, BOARD.cy), goal: new THREE.Vector2(0, BOARD.cy), tilt: new THREE.Vector2(), sh: pieceShadow(piece), hash: wallHash(), bad: false };
@@ -5586,6 +6614,7 @@ function resetWork() {
 }
 $('resetWorkBtn').innerHTML = TRASH;
 $('resetWorkBtn').addEventListener('click', () => {
+  if (workLoadFailed()) { window.alert('작업 데이터를 읽지 못했어요. 기존 작업을 보존했어요.'); return; }
   if (ex.mode !== 'none' || !window.confirm('현재 보드의 작업을 비울까요? 벽에 전시한 작품은 보관됩니다.')) return;
   if (liveStrip) endStrip();
   if (piece) { piece.grp.removeFromParent(); piece.mesh.dispose(); }
@@ -5596,14 +6625,35 @@ $('resetWorkBtn').addEventListener('click', () => {
 });
 exhibitBtn.addEventListener('click', startExhibit);
 $('exPlace').addEventListener('click', placeOnWall);
-listen(renderer.domElement, 'pointerdown', e => {
-  if (e.button !== 0 || (ex.mode !== 'hold' && ex.mode !== 'pending')) return;
+function aimExhibit(e) {
   lastPtr.x = e.clientX; lastPtr.y = e.clientY;
   if (!wallCursor(_eg)) return;
   if (exOverlap(_eg.x, _eg.y)) { exHint.textContent = '다른 작품과 겹쳐요'; if (ex.mode === 'pending') setEx('hold'); return; }
   ex.goal.set(_eg.x, _eg.y);
   if (ex.mode === 'hold') setEx('pending'); else positionPop();
+}
+listen(renderer.domElement, 'pointerdown', e => {
+  if (e.button !== 0 || ex.drag || (ex.mode !== 'hold' && ex.mode !== 'pending')) return;
+  if (!isContactPointer(e)) { aimExhibit(e); return; }
+  lastPtr.x = e.clientX; lastPtr.y = e.clientY;
+  ex.drag = { id: e.pointerId, previous: ex.mode === 'pending' ? ex.goal.clone() : null };
+  if (ex.mode === 'pending') setEx('hold');
+  try { renderer.domElement.setPointerCapture(e.pointerId); } catch {}
 });
+listen(renderer.domElement, 'pointerup', e => {
+  if (ex.drag?.id !== e.pointerId) return;
+  ex.drag = null;
+  if (ex.mode === 'hold') aimExhibit(e);
+});
+function cancelExhibitDrag(e) {
+  if (!ex.drag || (e.pointerId !== undefined && ex.drag.id !== e.pointerId)) return;
+  const previous = ex.drag.previous;
+  ex.drag = null;
+  if (previous && ex.mode === 'hold') { ex.goal.copy(previous); setEx('pending'); }
+}
+listen(renderer.domElement, 'pointercancel', cancelExhibitDrag);
+listen(renderer.domElement, 'lostpointercapture', cancelExhibitDrag);
+listen(window, 'blur', cancelExhibitDrag);
 listen(window, 'keydown', e => {           // Esc: 팝업이 떠 있으면 다시 들기 → 들고 있으면 책상으로. 움직이는 중에는 막음
   if (e.key !== 'Escape' || ex.mode === 'none' || dm.dataset.open === 'true') return;
   e.preventDefault(); e.stopImmediatePropagation();
@@ -5770,7 +6820,7 @@ function updateExhibit(dt, t) {
     ex.t += dt; const u = clamp(ex.t / 1.8, 0, 1), e = easeIO(u);
     // 처음에는 판 가운데로 향하다가, 카메라가 벽을 보게 되면 커서 쪽으로
     ex.goal.set(0, BOARD.cy);
-    if (u > 0.55 && wallCursor(_eg)) ex.goal.lerp(_fa.set(_eg.x, _eg.y, 0), ramp(0.55, 1, u));
+    if (!contactAiming && u > 0.55 && wallCursor(_eg)) ex.goal.lerp(_fa.set(_eg.x, _eg.y, 0), ramp(0.55, 1, u));
     ex.cur.copy(ex.goal);
     pc.grp.position.lerpVectors(ex.p0, _eg.set(ex.cur.x, ex.cur.y, zH), e);
     pc.grp.quaternion.slerpQuaternions(ex.q0, exQ, e);
@@ -5782,7 +6832,7 @@ function updateExhibit(dt, t) {
     return true;
   }
   if (ex.mode === 'hold' || ex.mode === 'pending') {
-    if (ex.mode === 'hold' && wallCursor(_eg)) ex.goal.set(_eg.x, _eg.y);
+    if (ex.mode === 'hold' && (!contactAiming || ex.drag) && wallCursor(_eg)) ex.goal.set(_eg.x, _eg.y);
     const px = ex.cur.x, py = ex.cur.y, id = 1 / Math.max(dt, 1e-3);
     ex.cur.lerp(ex.goal, 1 - Math.exp(-dt * 16));
     // 끄는 방향 반대로 살짝 기울어짐
@@ -5813,7 +6863,9 @@ function updateExhibit(dt, t) {
         wallPieces.pop();
         pc.mesh.material = pieceMat;
         setEx('hold');
-        window.alert('전시 저장 공간이 부족해요. 작업을 보관했으니 공간을 확보하고 다시 시도해 주세요.');
+        window.alert(wallReadFailed
+          ? '전시 목록을 읽지 못했어요. 기존 전시 목록과 현재 작업을 보관했어요.'
+          : '전시 목록을 저장하지 못했어요. 현재 작업을 보관했으니 저장 상태를 확인해 주세요.');
         return true;
       }
       if (workRecord) { workRecord.archived = true; saveRecord(); } beadAnalytics?.milestone?.('bead_07_exhibit');
@@ -5855,52 +6907,177 @@ function updateExhibit(dt, t) {
 /* ---------- 루프 ---------- */
 // Use the visible tool geometry for clearance; picking proxies are invisible.
 const deskProps = [beadCase, moodLamp, deskMonitor, pen, tweezers, tapeRoll, iron];
-const localDeskBounds = new Map();
-const boundsMatrix = new THREE.Matrix4(), inverseRoot = new THREE.Matrix4();
-const movingBounds = new THREE.Box3(), obstacleBounds = new THREE.Box3();
-const boundsPart = new THREE.Box3();
+// 도구가 소품을 피해 들리는 높이.
+// 모양: 꼭짓점들을 위에서 본 볼록 껍질(xz) × 높이 범위(y)인 기둥. 소품 자신의 좌표에서 한 번 만들어 두고, 돌아간 그대로 월드로 옮겨
+// 책상 위 발자국이 겹치는지 본다. 도구는 전체를 기둥 하나로, 장애물은 부품(메시)마다 기둥 하나로.
+// 예전처럼 축에 맞춘 상자로 감싸면 비스듬한 테이프 롤·펜·케이스와 둥근 롤·다리미 모서리, 모니터 화면 아래 빈 곳까지 막혀서
+// 닿지 않았는데도 도구가 들렸음. 기둥은 실제 꼭짓점을 모두 감싸므로 예전에 잡던 실제 충돌을 놓치지 않음
+function hull2(pts) {                       // 2D 볼록 껍질 (Andrew), pts: [[x, z], ...] → 반시계 꼭짓점
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], hi = [];
+  for (const p of pts) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (hi.length >= 2 && cross(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+  lo.pop(); hi.pop();
+  return lo.concat(hi);
+}
+const toolShapes = new Map(), obstacleParts = new Map();
+const inverseRoot = new THREE.Matrix4(), _rel = new THREE.Matrix4(), _im = new THREE.Matrix4(), _v = new THREE.Vector3();
+function addVerts(part, rel, xz, yr) {      // 메시 꼭짓점을 소품 좌표로 (인스턴스는 개수가 많아 인스턴스마다 상자 꼭짓점 8개)
+  const g = part.geometry, pos = g.attributes.position;
+  if (!pos) return;
+  const add = () => { _v.applyMatrix4(_im); xz.push([_v.x, _v.z]); yr[0] = Math.min(yr[0], _v.y); yr[1] = Math.max(yr[1], _v.y); };
+  if (!part.isInstancedMesh) {
+    _im.copy(rel);
+    for (let i = 0; i < pos.count; i++) { _v.fromBufferAttribute(pos, i); add(); }
+    return;
+  }
+  if (!g.boundingBox) g.computeBoundingBox();
+  const b = g.boundingBox;
+  for (let k = 0; k < part.count; k++) {
+    part.getMatrixAt(k, _im); _im.premultiply(rel);
+    for (let i = 0; i < 8; i++) { _v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z); add(); }
+  }
+}
+// 꼭짓점 수천 개짜리 껍질은 매 프레임 계산이 무거워서, 16방향 받침선으로 둘러싼 16각형으로 줄임 (항상 바깥에서 감쌈, 둥근 롤 기준 오차 약 2%)
+const KDIR = Array.from({ length: 16 }, (_, j) => [Math.cos(j * Math.PI / 8), Math.sin(j * Math.PI / 8)]), KDET = Math.sin(Math.PI / 8);
+function kdop16(xz) {
+  const d = KDIR.map(([c, s]) => { let m = -Infinity; for (const [x, z] of xz) m = Math.max(m, x * c + z * s); return m; });
+  return KDIR.map(([c0, s0], j) => {
+    const [c1, s1] = KDIR[(j + 1) % 16], d0 = d[j], d1 = d[(j + 1) % 16];
+    return [(d0 * s1 - d1 * s0) / KDET, (d1 * c0 - d0 * c1) / KDET];
+  });
+}
+const makeShape = (xz, yr) => ({ pts: kdop16(xz), y0: yr[0], y1: yr[1], key: new Float64Array(16).fill(NaN), poly: null, box: null, lo: 0, hi: 0 });
 for (const prop of deskProps) {
   prop.updateWorldMatrix(true, true);
   inverseRoot.copy(prop.matrixWorld).invert();
-  const bounds = new THREE.Box3();
+  const all = [], allY = [Infinity, -Infinity], parts = [];
   prop.traverseVisible(part => {
     if (!part.isMesh) return;
-    if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
-    boundsPart.copy(part.geometry.boundingBox);
-    boundsPart.applyMatrix4(boundsMatrix.multiplyMatrices(inverseRoot, part.matrixWorld));
-    bounds.union(boundsPart);
+    _rel.multiplyMatrices(inverseRoot, part.matrixWorld);
+    const xz = [], yr = [Infinity, -Infinity];
+    addVerts(part, _rel, xz, yr);
+    if (!xz.length) return;
+    for (const p of xz) all.push(p);
+    allY[0] = Math.min(allY[0], yr[0]); allY[1] = Math.max(allY[1], yr[1]);
+    parts.push(makeShape(xz, yr));
   });
-  localDeskBounds.set(prop, bounds);
+  toolShapes.set(prop, makeShape(all, allY));
+  obstacleParts.set(prop, parts);
 }
-function deskBounds(prop, out) {
-  prop.updateMatrix();
-  return out.copy(localDeskBounds.get(prop)).applyMatrix4(prop.matrix);
-}
-function deskClearance(tool, bounds, checkFloor = true) {
-  let lift = checkFloor ? Math.max(0, -bounds.min.y) : 0;
-  for (const prop of deskProps) {
-    if (prop === tool || !prop.visible) continue;
-    deskBounds(prop, obstacleBounds);
-    if (bounds.min.x >= obstacleBounds.max.x || bounds.max.x <= obstacleBounds.min.x ||
-        bounds.min.z >= obstacleBounds.max.z || bounds.max.z <= obstacleBounds.min.z) continue;
-    if (bounds.max.y + lift > obstacleBounds.min.y && bounds.min.y + lift < obstacleBounds.max.y) {
-      lift = obstacleBounds.max.y - bounds.min.y + .002;
+// 펜은 길고 굵기가 달라(머리는 굵고 팁은 가늚) 기둥 하나로 보면, 눕혀 놓았을 때 굵은 단면이 팁 쪽까지 이어져 책상 아래로 내려간 것으로 보여 떠 버림.
+// 길이(로컬 y) 방향으로 20토막 내어 토막마다 그 높이의 단면으로 기둥을 만든다. 삼각형(인스턴스는 상자)을 토막 경계에서 잘라 넣어 가운데 토막도 빠짐없이 감쌈
+function slicedShapes(prop, n) {
+  const whole = toolShapes.get(prop), h = (whole.y1 - whole.y0) / n, bins = Array.from({ length: n }, () => []);
+  const bin = y => clamp(Math.floor((y - whole.y0) / h), 0, n - 1);
+  const cut = (P, Q, y, out) => { if (P.y !== Q.y && (P.y - y) * (Q.y - y) <= 0) { const t = (y - P.y) / (Q.y - P.y); out.push([P.x + (Q.x - P.x) * t, P.z + (Q.z - P.z) * t]); } };
+  const addConvex = pts => {                  // 볼록한 덩어리의 꼭짓점들: 토막 안 꼭짓점 + 두 점을 잇는 선분이 경계면을 지나는 점
+    let lo = Infinity, hi = -Infinity; for (const p of pts) { lo = Math.min(lo, p.y); hi = Math.max(hi, p.y); }
+    for (let k = bin(lo); k <= bin(hi); k++) {
+      const y0 = whole.y0 + k * h, y1 = y0 + h, out = bins[k];
+      for (const p of pts) if (p.y >= y0 && p.y <= y1) out.push([p.x, p.z]);
+      for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) { cut(pts[i], pts[j], y0, out); cut(pts[i], pts[j], y1, out); }
     }
+  };
+  prop.updateWorldMatrix(true, true);
+  inverseRoot.copy(prop.matrixWorld).invert();
+  prop.traverseVisible(part => {
+    if (!part.isMesh || !part.geometry.attributes.position) return;
+    const g = part.geometry, pos = g.attributes.position;
+    _rel.multiplyMatrices(inverseRoot, part.matrixWorld);
+    if (part.isInstancedMesh) {
+      if (!g.boundingBox) g.computeBoundingBox();
+      const b = g.boundingBox;
+      for (let k = 0; k < part.count; k++) {
+        part.getMatrixAt(k, _im); _im.premultiply(_rel);
+        addConvex(Array.from({ length: 8 }, (_, i) => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(_im)));
+      }
+      return;
+    }
+    const idx = g.index ? g.index.array : null, count = idx ? idx.length : pos.count, vert = i => new THREE.Vector3().fromBufferAttribute(pos, idx ? idx[i] : i).applyMatrix4(_rel);
+    for (let i = 0; i + 2 < count; i += 3) addConvex([vert(i), vert(i + 1), vert(i + 2)]);
+  });
+  return bins.map((b, k) => b.length ? makeShape(b, [whole.y0 + k * h, whole.y0 + (k + 1) * h]) : null).filter(Boolean);
+}
+const penSlices = slicedShapes(pen, 20);
+const penVerts = (() => {                    // 펜 꼭짓점(펜 좌표): 책상 아래로 내려갔는지 정확히 보려고
+  const out = [];
+  pen.updateWorldMatrix(true, true);
+  inverseRoot.copy(pen.matrixWorld).invert();
+  pen.traverseVisible(part => {
+    if (!part.isMesh || part.isInstancedMesh || !part.geometry.attributes.position) return;
+    _rel.multiplyMatrices(inverseRoot, part.matrixWorld);
+    const pos = part.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) { _v.fromBufferAttribute(pos, i).applyMatrix4(_rel); out.push(_v.x, _v.y, _v.z); }
+  });
+  return new Float32Array(out);
+})();
+function penLowest(m) {                      // m으로 옮긴 펜의 가장 낮은 월드 높이
+  const e = m.elements;
+  let lo = Infinity;
+  for (let i = 0; i < penVerts.length; i += 3) lo = Math.min(lo, e[1] * penVerts[i] + e[5] * penVerts[i + 1] + e[9] * penVerts[i + 2] + e[13]);
+  return lo;
+}
+function placeShape(s, m, y0 = s.y0, y1 = s.y1) {   // 기둥을 m으로 옮긴 발자국(볼록 다각형)·사각 범위·높이 범위
+  const e = m.elements, pts = [];
+  let lo = Infinity, hi = -Infinity;
+  for (const [x, z] of s.pts) for (const y of [y0, y1]) {
+    const wx = e[0] * x + e[4] * y + e[8] * z + e[12], wy = e[1] * x + e[5] * y + e[9] * z + e[13], wz = e[2] * x + e[6] * y + e[10] * z + e[14];
+    pts.push([wx, wz]); lo = Math.min(lo, wy); hi = Math.max(hi, wy);
+  }
+  const poly = hull2(pts);
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const [x, z] of poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  return { poly, box: [x0, x1, z0, z1], lo, hi };
+}
+function polysMeet(P, Q) {                  // 볼록 다각형 둘이 (넓이를 두고) 겹치나: 분리축
+  for (const poly of [P, Q]) for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length], nx = a[1] - b[1], nz = b[0] - a[0];
+    if (nx * nx + nz * nz < 1e-14) continue;
+    let p0 = Infinity, p1 = -Infinity, q0 = Infinity, q1 = -Infinity;
+    for (const p of P) { const d = p[0] * nx + p[1] * nz; p0 = Math.min(p0, d); p1 = Math.max(p1, d); }
+    for (const q of Q) { const d = q[0] * nx + q[1] * nz; q0 = Math.min(q0, d); q1 = Math.max(q1, d); }
+    if (p1 <= q0 || q1 <= p0) return false;
+  }
+  return true;
+}
+function placedPart(part, prop) {            // 장애물 부품 발자국: 소품이 움직였을 때만 다시 계산
+  const e = prop.matrix.elements;
+  let same = true; for (let i = 0; i < 16; i++) if (part.key[i] !== e[i]) { same = false; break; }
+  if (!same) { Object.assign(part, placeShape(part, prop.matrix)); part.key.set(e); }
+  return part;
+}
+function deskClearance(tool, shape, m, checkFloor = true, y0, y1) {   // shape: 도구 좌표의 기둥, m: 월드로 옮기는 행렬
+  const T = placeShape(shape, m, y0, y1), [tx0, tx1, tz0, tz1] = T.box;
+  let lift = checkFloor === true ? Math.max(0, -T.lo) : +checkFloor || 0;   // 숫자면 이미 구한 바닥 높이
+  for (let pass = 0; pass < 4; pass++) {     // 높은 부품을 넘느라 들린 뒤 다른 부품에 걸리면 한 번 더
+    const before = lift;
+    for (const prop of deskProps) {
+      if (prop === tool || !prop.visible) continue;
+      prop.updateMatrix();
+      for (const part of obstacleParts.get(prop)) {
+        const P = placedPart(part, prop), [px0, px1, pz0, pz1] = P.box;
+        if (T.hi + lift <= P.lo || T.lo + lift >= P.hi || tx1 <= px0 || px1 <= tx0 || tz1 <= pz0 || pz1 <= tz0) continue;
+        if (!polysMeet(T.poly, P.poly)) continue;
+        lift = P.hi - T.lo + .002;
+      }
+    }
+    if (lift === before) break;
   }
   return lift;
 }
 function clearDeskProps(tool) {
-  const lift = deskClearance(tool, deskBounds(tool, movingBounds));
+  tool.updateMatrix();
+  const lift = deskClearance(tool, toolShapes.get(tool), tool.matrix);
   tool.position.y += lift;
   return lift > 0;
 }
-function tapeObstructed(x, z) {
-  const c = Math.abs(Math.cos(rollHeading)), s = Math.abs(Math.sin(rollHeading));
-  const halfX = c * TP.R + s * TP.w / 2, halfZ = s * TP.R + c * TP.w / 2;
-  const y = surfY(x, z);
-  movingBounds.min.set(x - halfX, y, z - halfZ);
-  movingBounds.max.set(x + halfX, y + 2 * TP.R, z + halfZ);
-  return deskClearance(tapeRoll, movingBounds) > 0;
+const _rollM = new THREE.Matrix4(), rollShape = { pts: [], y0: 0, y1: 0 };
+function tapeObstructed(x, z) {              // 굴리는 롤: 축이 rollHeading 방향(heldPose의 axle)인 원기둥의 발자국은 직사각형
+  rollShape.pts = [[-TP.R, -TP.w / 2], [TP.R, -TP.w / 2], [TP.R, TP.w / 2], [-TP.R, TP.w / 2]]; rollShape.y1 = 2 * TP.R;
+  _rollM.makeRotationY(-rollHeading).setPosition(x, surfY(x, z), z);
+  return deskClearance(tapeRoll, rollShape, _rollM) > 0;
 }
 
 let needRender = true, last = performance.now();
@@ -5924,6 +7101,10 @@ function frame(t) {
   }
   // 비즈보드 외곽선 빛: 0.3초에 걸쳐 은은하게 켜지고 꺼짐, 켜져 있는 동안 그라데이션이 천천히 흐름
   const glowTarget = boardHover ? 1 : 0;
+  if (boardTip && (boardTip.dataset.show === 'true') !== boardHover) {   // 판에 닿아 있는 동안만 '작업 시작하기'
+    if (boardHover) placeBoardTip();
+    boardTip.dataset.show = boardHover;
+  }
   if (glowLevel !== glowTarget) glowLevel = glowTarget > glowLevel ? Math.min(1, glowLevel + dt / 0.3) : Math.max(0, glowLevel - dt / 0.3);
   if (glowLevel > 0 || boardHalo[0].visible) {
     haloU.uAmt.value = glowLevel * glowLevel * (3 - 2 * glowLevel);
@@ -5940,6 +7121,7 @@ function frame(t) {
     hintGlow.visible = hints.visible = hintAmt > 0; needRender = true;
   }
   if (updatePen(dt)) { updatePenShade(); needRender = true; }
+  if (updateTools(dt)) needRender = true;
   if (updateBoardBeads(dt)) needRender = true;
   if (updateMag(dt, t)) needRender = true;
   if (updateCloseZoom(dt)) needRender = true;
@@ -5965,7 +7147,8 @@ function frame(t) {
 
 listen(window, 'pagehide', () => {
   endStrip();
-  if (heatDirty) { saveHeat(); heatDirty = false; }
+  if (stripsDirty) saveStrips();
+  if (heatDirty) saveHeat();
 });
 
 /* ---------- 시작 ---------- */
@@ -5973,34 +7156,56 @@ const savedFacing = store.get('room.facing');
 if (savedFacing && facingSel.querySelector(`option[value="${savedFacing}"]`)) { facingSel.value = savedFacing; facing = +savedFacing; }
 const savedPlace = store.get('room.place');
 placeSel.value = savedPlace === 'auto' || Object.hasOwn(PLACES, savedPlace) ? savedPlace : 'timezone';
-if (workRecord?.archived) resetWork();
+loadWall();
+if (workRecord?.archived && !workLoadFailed() && !wallReadFailed && wallPieces.some(w =>
+  w.n === DN && w.started === workRecord.started && w.finished === workRecord.finished &&
+  w.idx.length === placed.order.length && w.idx.every((idx, i) => idx === placed.order[i] && w.col[i] === placed.col[idx]))) {
+  resetWork();
+}
 if (workRecord || placed.order.length || strips.length) {
   const savedStage = workRecord?.stage;
   workRecord ||= { started: null };
   const stage = ['bead','tape','iron'].includes(savedStage) ? savedStage : heat.some(v => v > 0) ? 'iron' : strips.length ? 'tape' : 'bead';
-  document.body.dataset.bead = 'on'; renderBeadBar(); setStage(stage);
+  document.body.dataset.bead = 'on'; renderBeadBar(); setStage(stage, false);
   if (ironDone && store.get(FSTORE) === 'done') restDone();
   else if (ironDone) {
     startTapeReady();
     const lift = workRecord.lift;
-    if (lift && fin.sheet && finale === 'tape') {
+    if (Array.isArray(lift?.p) && lift.p.length === 3 && lift.p.every(Number.isFinite) &&
+        Array.isArray(lift.q) && lift.q.length === 4 && lift.q.every(Number.isFinite) &&
+        Number.isFinite(lift.boardZ ?? .36) && fin.sheet && finale === 'tape') {
       fin.sheet.position.fromArray(lift.p); fin.sheet.position.z += BEAD.z - (lift.boardZ ?? .36); fin.sheet.quaternion.fromArray(lift.q);
       for (const st of strips) if (st.sh) st.sh.visible = false;
-      startLift();
+      startLift(false);
     }
   }
   view.target = view.t = 1; document.body.dataset.view = 'close';
-}   // 끝난 작품은 보드 위에
-(function loadWall() {                       // 벽에 전시한 작품들
-  let a; try { a = JSON.parse(store.get(EXSTORE) || '[]'); } catch { a = []; }
-  for (const r of Array.isArray(a) ? a : []) {
-    if (!r || !Array.isArray(r.idx) || !r.idx.length) continue;
-    const pc = makePiece(r.idx, r.col, wallPieceMat, r.n || 32); scene.add(pc.grp);
+} else if (starting) {
+  view.t = view.target = 1; document.body.dataset.view = 'close';
+  workRecord = { started: new Date().toISOString(), stage: 'bead' };
+  document.body.dataset.bead = 'on'; renderBeadBar(); setStage('bead');
+}
+function loadWall() {                        // 벽에 전시한 작품들
+  let a;
+  try {
+    wallRaw = gameStorage.getItem(EXSTORE);
+    a = JSON.parse(wallRaw ?? '[]');
+    if (!Array.isArray(a)) throw new Error('Invalid exhibit list');
+  } catch { wallReadFailed = true; return; }
+  for (const r of a) {
+    const size = r?.n ?? 32;
+    if (![32, 48, 64].includes(size) || !Number.isFinite(r?.x) || !Number.isFinite(r?.y) ||
+        !Array.isArray(r.idx) || !r.idx.length || !r.idx.every(i => Number.isInteger(i) && i >= 0 && i < size ** 2) ||
+        !Array.isArray(r.col) || r.col.length !== r.idx.length || !r.col.every(c => typeof c === 'string')) {
+      wallReadFailed = true;
+      continue;
+    }
+    const pc = makePiece(r.idx, r.col, wallPieceMat, size); scene.add(pc.grp);
     const sh = pieceShadow(pc); stickAt(pc, sh, r.x, r.y);
     wallPieces.push({ grp: pc.grp, mesh: pc.mesh, sh, x: r.x, y: r.y, n: pc.n, idx: pc.idx, col: pc.col, offs: pc.offs, started: r.started, finished: r.finished });
   }
   if (wallPieces.length) { sky.shadow.needsUpdate = true; lamp.shadow.needsUpdate = true; }
-})();
+}
 fitCamera();
 { const saved = store.get('room.mood'); setMood(saved !== '0'); moodLevel = moodOn ? 1 : 0; }
 choosePlace(placeSel.value);
@@ -6008,16 +7213,18 @@ refresh();
 function animateLargeBoard() {
   const pad = scene.getObjectByName('deskPad');
   const slides = [];
-  function slide(object, x, z) {
-    slides.push({ object, end: object.position.clone(), dx: x / 3, dz: z / 3 });
+  const grow = 1 - expanding / DN;   // 패드 크기 비율 32→48: 1/3, 32→64: 1/2, 48→64: 1/4
+  const from = deskLayout(expanding);   // 소품은 직전 판 크기의 실제 자리에서 출발
+  function slide(object, key) {
+    slides.push({ object, end: object.position.clone(), dx: DESK[key].x - from[key].x, dz: DESK[key].z - from[key].z });
   }
-  slide(pad, MAT.x, MAT.z);
-  slide(moodLamp, MOOD.x, MOOD.z);
-  slide(beadCase, CASE.x, CASE.z);
-  slide(tapeRoll, TAPE.x, TAPE.z);
-  slide(tweezers, tweezerRest.x, tweezerRest.z);
-  for (const obj of [pen, penRestShade]) slide(obj, PEN.x, PEN.z);
-  for (const obj of [iron, ironRestShade]) slide(obj, IRON.x, IRON.z);
+  slide(pad, 'mat');
+  slide(moodLamp, 'mood');
+  slide(beadCase, 'case');
+  slide(tapeRoll, 'tape');
+  slide(tweezers, 'tweezers');
+  for (const obj of [pen, penRestShade]) slide(obj, 'pen');
+  for (const obj of [iron, ironRestShade]) slide(obj, 'iron');
   const boardParts = [beadBoard, boardBeads];
   for (const strip of strips) {
     if (strip.mesh) boardParts.push(strip.mesh, strip.sh);
@@ -6035,7 +7242,7 @@ function animateLargeBoard() {
       object.position.x -= dx * remaining;
       object.position.z -= dz * remaining;
     }
-    pad.scale.set(1 - remaining / 3, 1, 1 - remaining / 3);
+    pad.scale.set(1 - remaining * grow, 1, 1 - remaining * grow);
     const fall = clamp((time - .26) / .75, 0, 1);
     const bounce = clamp((time - 1.01) / .22, 0, 1);
     const height = .85 * (1 - fall * fall) + .028 * 4 * bounce * (1 - bounce);
