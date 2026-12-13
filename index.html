@@ -518,6 +518,23 @@ body[data-tweezers] canvas { cursor:crosshair!important; }
 #galleryControls { position:fixed; bottom:5vh; left:50%; transform:translateX(-50%); z-index:12; text-align:center; background:var(--chip); color:var(--fg); border-radius:15px; padding:10px 16px; box-shadow:0 3px 15px #342a2229; }
 #galleryControls button { color:#393d32; border:1px solid var(--chip-line); background:#e5e9da; border-radius:8px; padding:6px 12px; cursor:pointer; }
 body[data-gallery="piece"] #galleryControls { background:none; padding:0; box-shadow:none; }
+#wallPager { --wall-arrow-offset: 32vw; }
+.wall-page-arrow {
+  position: fixed; top: 50%; z-index: 13; translate: 0 -50%;
+  display: grid; place-items: center; width: 48px; height: 64px; padding: 0;
+  color: #fff; background: #3a2d2129; border: 0; border-radius: 14px;
+  font: 600 52px/1 var(--font-ui); text-shadow: 0 2px 5px #31241999; cursor: pointer;
+  touch-action: manipulation;
+}
+.wall-page-arrow:hover, .wall-page-arrow:focus-visible { background: #3a2d215c; }
+.wall-page-arrow[hidden] { display: none; }
+#wallPrev { left: max(calc(8px + env(safe-area-inset-left, 0px)), calc(50% - var(--wall-arrow-offset) - 24px)); }
+#wallNext { right: max(calc(8px + env(safe-area-inset-right, 0px)), calc(50% - var(--wall-arrow-offset) - 24px)); }
+#wallPageNumber {
+  position: fixed; z-index: 12; left: 50%; bottom: calc(5vh + 88px + env(safe-area-inset-bottom, 0px));
+  translate: -50% 0; font: 600 clamp(24px, 4vw, 64px)/1 var(--font-ui);
+  color: #fff; text-shadow: 0 2px 9px #382c2399; pointer-events: none; white-space: nowrap;
+}
 #galleryDates { position:fixed; bottom:calc(5vh + 50px); left:50%; transform:translateX(-50%); z-index:12;
   display:flex; gap:clamp(12px,2vw,26px); justify-content:center; width:max-content; max-width:95vw; color:var(--fg);
   font-size:clamp(12px,1.25vw,15px); font-weight:500; pointer-events:none; }
@@ -928,6 +945,11 @@ body[data-dm] .prop-tip, body:not([data-view="close"]) .prop-tip { opacity: 0 !i
 <div id="galleryDates" hidden>
   <span><span class="gallery-date-label">시작</span><time id="galleryStarted"></time></span>
   <span><span class="gallery-date-label">완성</span><time id="galleryFinished"></time></span>
+</div>
+<div id="wallPager" role="group" aria-label="전시대 이동" hidden>
+  <button class="wall-page-arrow" type="button" id="wallPrev" aria-label="이전 전시대" hidden disabled>‹</button>
+  <output id="wallPageNumber" aria-live="polite"></output>
+  <button class="wall-page-arrow" type="button" id="wallNext" aria-label="다음 전시대">›</button>
 </div>
 <div id="galleryControls" hidden><p id="galleryInfo" aria-live="polite"></p><button id="galleryBack">방으로</button></div>
 <button id="galleryTrash" type="button" aria-label="전시 작품 버리기" title="전시 작품 버리기" aria-haspopup="dialog" hidden></button>
@@ -2797,8 +2819,11 @@ function fitCamera() {
   const th = Math.tan(CLOSE.fov / 2 * D2R), vh = Math.max(layoutScale * .21 / CLOSE.fill, layoutScale * .25 / aspect);
   CLOSE.h = vh / th;
   FR.close = { l: -th * aspect, r: th * aspect, t: th, b: -th };
-  // 벽 정면: 페그보드 높이가 화면의 86% (살짝 클로즈업), 세로로 긴 창에서는 판 양옆이 들어오게 물러남
-  WALLV.dist = Math.max(BOARD.h / 2 / WALLV.fill, (BOARD.w / 2 + 0.03) / aspect) / th;
+  // 벽 정면: 세로 화면에서도 작품 위에 화살표가 겹치지 않도록 양옆을 확보한다.
+  const wallWidthRatio = Math.max(.58, 1 - 120 / innerWidth);
+  WALLV.dist = Math.max(BOARD.h / 2 / WALLV.fill, BOARD.w / (2 * aspect * wallWidthRatio)) / th;
+  const wallHalfWidth = BOARD.w * innerWidth / (4 * WALLV.dist * FR.close.r);
+  wallPager.style.setProperty('--wall-arrow-offset', `${wallHalfWidth + 32}px`);
   renderer.setSize(innerWidth, innerHeight);
   composer.setSize(innerWidth, innerHeight);
   edgePass.uniforms.resolution.value.set(1 / innerWidth, 1 / innerHeight);
@@ -6484,7 +6509,13 @@ function updateFinale(dt, t) {
 // to(카메라가 벽 쪽으로 돌고 작품이 커서로 옴) → hold(커서를 따라감) → pending(팝업) → stick(판에 붙음) → shown → leave(방으로, 보드는 비워짐)
 // hold에서 Esc → cancel(작품은 보드 위로, 카메라는 책상으로)
 const EXSTORE = 'wall.pieces.v1';
-let wallReadFailed = false, wallRaw = null;
+const WALL_PAGE_COUNT = 5;
+const wallPages = Array.from({length: WALL_PAGE_COUNT}, (_, index) => ({
+  key: index === 0 ? EXSTORE : EXSTORE + '.' + (index + 1), pieces: [], raw: null, readFailed: false,
+}));
+let wallPage = 1;
+const activeWall = () => wallPages[wallPage - 1];
+const wallPager = $('wallPager'), wallPrev = $('wallPrev'), wallNext = $('wallNext'), wallPageNumber = $('wallPageNumber');
 const wallPieceMat = new THREE.MeshStandardMaterial(fusedPlastic);
 for (const mat of [pieceMat, wallPieceMat]) {
   const compile = mat.onBeforeCompile;
@@ -6497,7 +6528,6 @@ for (const mat of [pieceMat, wallPieceMat]) {
 const EX = { hover: 0.014, gapZ: 0.0004, margin: 0.012, s: 0.25 };   // s: 벽에 붙일 때 크기 (가로·세로 각각 1/4)
 const exQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);   // 다린 면이 앞(+z), 도안 위쪽(보드의 벽 쪽)이 위
 const PINS = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sy]) => [sx * (BOARD.w / 2 - 0.027), BOARD.cy + sy * (BOARD.h / 2 - 0.032)]);
-const wallPieces = [];                       // { grp, mesh, sh, x, y, idx, col, offs }
 let ex = { mode: 'none' };
 const exPop = $('exPop'), exHint = $('exHint'), exToast = $('exToast'), exhibitBtn = $('exhibitBtn');
 const _exPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), _eg = new THREE.Vector3(), _eq = new THREE.Quaternion(), _ee = new THREE.Euler();
@@ -6517,21 +6547,62 @@ function stickAt(pc, sh, x, y) {             // 판에 평평하게 붙은 모�
   pc.mesh.material = wallPieceMat; pc.mesh.castShadow = true;
   setShadow(sh, x, y, 0.0006, -0.0012, 0.3, 1);
 }
-function saveWall(pieces = wallPieces) {
-  if (wallReadFailed) return false;
+function saveWall(page, pieces = page.pieces) {
+  if (page.readFailed) return false;
   try {
-    if (gameStorage.getItem(EXSTORE) !== wallRaw) return false;
+    if (gameStorage.getItem(page.key) !== page.raw) return false;
     const raw = JSON.stringify(pieces.map(w => ({
       x: +w.x.toFixed(4), y: +w.y.toFixed(4), n: w.n || 32, idx: w.idx, col: w.col, started: w.started, finished: w.finished,
     })));
-    gameStorage.setItem(EXSTORE, raw);
-    wallRaw = raw;
+    gameStorage.setItem(page.key, raw);
+    page.raw = raw;
     return true;
   } catch { return false; }
 }
-function wallHash() {                        // 이미 붙인 비즈 자리 (겹침 검사용 칸 나눔)
+function showWallPage(number) {
+  if (number !== wallPage) {
+    for (const w of activeWall().pieces) { w.grp.visible = w.sh.visible = false; }
+    wallPage = number;
+  }
+  for (const w of activeWall().pieces) {
+    if (!w.grp) {
+      const pc = makePiece(w.idx, w.col, wallPieceMat, w.n);
+      scene.add(pc.grp);
+      Object.assign(w, { grp: pc.grp, mesh: pc.mesh, offs: pc.offs, sh: pieceShadow(pc) });
+      stickAt(w, w.sh, w.x, w.y);
+    }
+    w.grp.visible = w.sh.visible = true;
+  }
+  sky.shadow.needsUpdate = lamp.shadow.needsUpdate = true;
+  needRender = true;
+}
+function updateWallPager() {
+  const browsing = gallery.open && !gallery.selected;
+  const placing = ex.mode === 'hold' || ex.mode === 'pending';
+  wallPager.hidden = wallV.t !== 1 || !(browsing || placing);
+  wallPrev.hidden = wallPrev.disabled = wallPage === 1;
+  wallNext.hidden = wallNext.disabled = wallPage === WALL_PAGE_COUNT;
+  wallPageNumber.textContent = wallPage + '/' + WALL_PAGE_COUNT;
+}
+function stepWallPage(direction, button) {
+  if (wallPager.hidden || ex.drag) return;
+  const next = wallPage + direction;
+  if (next < 1 || next > WALL_PAGE_COUNT) return;
+  const focused = document.activeElement === button;
+  showWallPage(next);
+  if (gallery.open) galleryList();
+  else {
+    ex.hash = wallHash();
+    ex.bad = null;
+    setEx('hold');
+  }
+  if (focused && button.hidden) (direction < 0 ? wallNext : wallPrev).focus({preventScroll: true});
+}
+wallPrev.addEventListener('click', () => stepWallPage(-1, wallPrev));
+wallNext.addEventListener('click', () => stepWallPage(1, wallNext));
+function wallHash() {                        // 현재 전시대의 비즈 자리 (겹침 검사용 칸 나눔)
   const H = new Map(), p = PEGS.pitch * EX.s;
-  for (const w of wallPieces) for (let k = 0; k < w.offs.length; k += 2) {
+  for (const w of activeWall().pieces) for (let k = 0; k < w.offs.length; k += 2) {
     const x = w.x + w.offs[k] * EX.s, y = w.y + w.offs[k + 1] * EX.s, key = Math.floor(x / p) * 8192 + Math.floor(y / p);
     let L = H.get(key); if (!L) H.set(key, L = []); L.push(x, y);
   }
@@ -6566,6 +6637,7 @@ function setEx(mode) {
   renderer.domElement.style.cursor = mode === 'to' || mode === 'hold' ? 'none' : '';
   if (mode === 'hold') exHint.textContent = '붙이고 싶은 곳을 클릭하세요';
   if (mode === 'pending') positionPop();
+  updateWallPager();
   needRender = true;
 }
 function positionPop() {                     // 작품 오른쪽 옆 (자리가 없으면 왼쪽)
@@ -6579,6 +6651,7 @@ function startExhibit() {
   if ((finale !== 'final' && finale !== 'done') || !piece || ex.mode !== 'none' || view.t !== 1 || view.target !== 1) return;
   if (workLoadFailed()) { window.alert('작업 데이터를 읽지 못했어요. 기존 작업을 보존했어요.'); return; }
   beadAnalytics?.activity();
+  showWallPage(1);
   sound('cloth');
   const fromFinal = finale === 'final';
   fin.rot = null; if (fin.vel) fin.vel.set(0, 0);
@@ -6680,8 +6753,11 @@ function galleryList() {
   $('galleryRotateHint').hidden = true;
   $('galleryDates').hidden = true;
   galleryTrash.hidden = true;
-  $('galleryInfo').textContent = wallPieces.length ? '살펴볼 작품을 선택하세요' : '아직 전시한 작품이 없어요';
+  const page = activeWall();
+  $('galleryInfo').textContent = page.readFailed ? '일부 전시 데이터를 읽지 못했어요' :
+    page.pieces.length ? '살펴볼 작품을 선택하세요' : '아직 전시한 작품이 없어요';
   $('galleryBack').textContent = '방으로';
+  updateWallPager();
 }
 galleryTrash.addEventListener('click', () => {
   if (!gallery.selected || galleryDiscard.open) return;
@@ -6690,13 +6766,13 @@ galleryTrash.addEventListener('click', () => {
 });
 $('galleryDiscardNo').addEventListener('click', () => galleryDiscard.close());
 $('galleryDiscardYes').addEventListener('click', () => {
-  const piece = gallery.selected, index = wallPieces.indexOf(piece);
+  const page = activeWall(), piece = gallery.selected, index = page.pieces.indexOf(piece);
   if (!galleryDiscard.open || index < 0) return;
-  if (!saveWall(wallPieces.filter(w => w !== piece))) {
+  if (!saveWall(page, page.pieces.filter(w => w !== piece))) {
     galleryDiscardError.hidden = false;
     return;
   }
-  wallPieces.splice(index, 1);
+  page.pieces.splice(index, 1);
   piece.grp.removeFromParent();
   piece.mesh.dispose();
   piece.sh.removeFromParent();
@@ -6712,6 +6788,7 @@ $('galleryDiscardYes').addEventListener('click', () => {
 });
 function openGallery() {
   sound('cloth', .7);
+  showWallPage(1);
   gallery.open = true; boardHover = false; wallV.from = 'room'; wallV.target = 1;
   document.body.dataset.gallery = 'open'; $('galleryControls').hidden = false; galleryList(); needRender = true;
 }
@@ -6719,9 +6796,10 @@ const dateLabel = value => value && Number.isFinite(Date.parse(value)) ? new Dat
 function selectGalleryPiece(e) {
   if (gallery.selected || wallV.t < 1) return;
   setGalleryRay(e);
-  const hit = ray.intersectObjects(wallPieces.map(w => w.mesh), false)[0];
+  const visiblePieces = activeWall().pieces;
+  const hit = ray.intersectObjects(visiblePieces.map(w => w.mesh), false)[0];
   if (!hit) return;
-  const w = wallPieces.find(w => w.mesh === hit.object);
+  const w = visiblePieces.find(w => w.mesh === hit.object);
   sound('pop', .65);
   gallery.selected = w; gallery.progress = gallery.yaw = gallery.pitch = 0;
   const bounds = new THREE.Box2();
@@ -6729,6 +6807,7 @@ function selectGalleryPiece(e) {
   gallery.size = Math.max(bounds.max.x - bounds.min.x, bounds.max.y - bounds.min.y) + PEGS.pitch;
   w.mesh.castShadow = false; w.sh.visible = false; sky.shadow.needsUpdate = lamp.shadow.needsUpdate = true;
   document.body.dataset.gallery = 'piece';
+  updateWallPager();
   $('galleryInfo').hidden = true;
   $('galleryStarted').textContent = dateLabel(w.started);
   $('galleryFinished').textContent = dateLabel(w.finished);
@@ -6750,6 +6829,7 @@ function galleryBack() {
   } else {
     sound('cloth', .65);
     gallery.open = false; wallV.target = 0; delete document.body.dataset.gallery; $('galleryControls').hidden = true;
+    updateWallPager();
   }
   needRender = true;
 }
@@ -6813,6 +6893,8 @@ function updateExhibit(dt, t) {
   if (wallV.t !== wallV.target) {           // 카메라: 1.8초 동안 돌며 다가감 (돌아갈 때는 거꾸로)
     wallV.t = wallV.target > wallV.t ? Math.min(1, wallV.t + dt / 1.8) : Math.max(0, wallV.t - dt / 1.8);
     placeCamera(); moved = true;
+    if (wallV.t === 0 && wallPage !== 1) showWallPage(1);
+    if (wallV.t === wallV.target) updateWallPager();
   }
   if (ex.mode === 'none') return moved;
   const pc = ex.pc, zH = boardFront + EX.hover;
@@ -6858,16 +6940,17 @@ function updateExhibit(dt, t) {
     if (u >= 1) {
       sound('wood', .88);
       stickAt(pc, ex.sh, ex.cur.x, ex.cur.y);
-      wallPieces.push({ grp: pc.grp, mesh: pc.mesh, sh: ex.sh, x: ex.cur.x, y: ex.cur.y, n: pc.n, idx: pc.idx, col: pc.col, offs: pc.offs, started: workRecord?.started, finished: workRecord?.finished });
-      if (!saveWall()) {
-        wallPieces.pop();
+      const page = activeWall();
+      const record = { grp: pc.grp, mesh: pc.mesh, sh: ex.sh, x: ex.cur.x, y: ex.cur.y, n: pc.n, idx: pc.idx, col: pc.col, offs: pc.offs, started: workRecord?.started, finished: workRecord?.finished };
+      if (!saveWall(page, [...page.pieces, record])) {
         pc.mesh.material = pieceMat;
         setEx('hold');
-        window.alert(wallReadFailed
+        window.alert(page.readFailed
           ? '전시 목록을 읽지 못했어요. 기존 전시 목록과 현재 작업을 보관했어요.'
           : '전시 목록을 저장하지 못했어요. 현재 작업을 보관했으니 저장 상태를 확인해 주세요.');
         return true;
       }
+      page.pieces.push(record);
       if (workRecord) { workRecord.archived = true; saveRecord(); } beadAnalytics?.milestone?.('bead_07_exhibit');
       sky.shadow.needsUpdate = true; lamp.shadow.needsUpdate = true;
       pieceMat.emissive.setHex(0xffe2bc); pieceMat.emissiveIntensity = 0;
@@ -7156,10 +7239,11 @@ const savedFacing = store.get('room.facing');
 if (savedFacing && facingSel.querySelector(`option[value="${savedFacing}"]`)) { facingSel.value = savedFacing; facing = +savedFacing; }
 const savedPlace = store.get('room.place');
 placeSel.value = savedPlace === 'auto' || Object.hasOwn(PLACES, savedPlace) ? savedPlace : 'timezone';
-loadWall();
-if (workRecord?.archived && !workLoadFailed() && !wallReadFailed && wallPieces.some(w =>
+for (const page of wallPages) loadWall(page);
+showWallPage(1);
+if (workRecord?.archived && !workLoadFailed() && wallPages.some(page => !page.readFailed && page.pieces.some(w =>
   w.n === DN && w.started === workRecord.started && w.finished === workRecord.finished &&
-  w.idx.length === placed.order.length && w.idx.every((idx, i) => idx === placed.order[i] && w.col[i] === placed.col[idx]))) {
+  w.idx.length === placed.order.length && w.idx.every((idx, i) => idx === placed.order[i] && w.col[i] === placed.col[idx])))) {
   resetWork();
 }
 if (workRecord || placed.order.length || strips.length) {
@@ -7185,26 +7269,23 @@ if (workRecord || placed.order.length || strips.length) {
   workRecord = { started: new Date().toISOString(), stage: 'bead' };
   document.body.dataset.bead = 'on'; renderBeadBar(); setStage('bead');
 }
-function loadWall() {                        // 벽에 전시한 작품들
+function loadWall(page) {                    // 전시대별 저장을 읽고, 화면에 표시할 때만 작품을 만든다.
   let a;
   try {
-    wallRaw = gameStorage.getItem(EXSTORE);
-    a = JSON.parse(wallRaw ?? '[]');
+    page.raw = gameStorage.getItem(page.key);
+    a = JSON.parse(page.raw ?? '[]');
     if (!Array.isArray(a)) throw new Error('Invalid exhibit list');
-  } catch { wallReadFailed = true; return; }
+  } catch { page.readFailed = true; return; }
   for (const r of a) {
     const size = r?.n ?? 32;
     if (![32, 48, 64].includes(size) || !Number.isFinite(r?.x) || !Number.isFinite(r?.y) ||
         !Array.isArray(r.idx) || !r.idx.length || !r.idx.every(i => Number.isInteger(i) && i >= 0 && i < size ** 2) ||
         !Array.isArray(r.col) || r.col.length !== r.idx.length || !r.col.every(c => typeof c === 'string')) {
-      wallReadFailed = true;
+      page.readFailed = true;
       continue;
     }
-    const pc = makePiece(r.idx, r.col, wallPieceMat, size); scene.add(pc.grp);
-    const sh = pieceShadow(pc); stickAt(pc, sh, r.x, r.y);
-    wallPieces.push({ grp: pc.grp, mesh: pc.mesh, sh, x: r.x, y: r.y, n: pc.n, idx: pc.idx, col: pc.col, offs: pc.offs, started: r.started, finished: r.finished });
+    page.pieces.push({ x: r.x, y: r.y, n: size, idx: r.idx, col: r.col, started: r.started, finished: r.finished });
   }
-  if (wallPieces.length) { sky.shadow.needsUpdate = true; lamp.shadow.needsUpdate = true; }
 }
 fitCamera();
 { const saved = store.get('room.mood'); setMood(saved !== '0'); moodLevel = moodOn ? 1 : 0; }
