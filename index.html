@@ -487,6 +487,42 @@ body[data-view][data-bead][data-stage="tape"] .bead-bar, body[data-view][data-be
 .panel,.dm-panel,.bead-preview,.bt-btn,.pencil-btn,.back-btn,.next-btn,.exhibit-btn,.bead-bar {
   border-color: var(--chip-line); box-shadow: 0 3px 12px #403c2924; }
 .design-dock { display:flex; gap:7px; align-items:center; }
+#appearance { position:absolute; left:0; bottom:calc(100% + 9px); }
+body:is([data-dm],[data-finale="final"],[data-exhibit]) #appearance { display:none; }
+#appearanceBtn[aria-expanded=true] { box-shadow:0 0 0 2px var(--accent),0 5px 16px #392f2524; }
+#appearanceMenu {
+  position:absolute; bottom:0; left:calc(100% + 12px); padding:14px;
+  background:#fffaf1f7; color:var(--fg); border:1px solid var(--chip-line);
+  box-shadow:0 6px 20px #392f2526; border-radius:16px; font-size:14px; font-weight:600;
+  transform-origin:left bottom; animation:openAppearance .18s ease-out;
+}
+@keyframes openAppearance { from { opacity:0; transform:scale(.84); } }
+#appearanceMenu [role=group] { display:flex; gap:9px; margin-top:7px; }
+#boardStyleLabel { margin-top:14px; }
+#appearanceMenu button {
+  position:relative; display:grid; place-items:center; width:46px; height:46px;
+  background:#595750; color:#fffaf1; border:0; border-radius:11px; cursor:pointer;
+}
+#appearanceMenu button svg { width:26px; height:26px; }
+#appearanceMenu button[aria-pressed=true] { background:#596c50; box-shadow:0 0 0 2px #fffaf1,0 0 0 4px #798a70; }
+#appearanceMenu button:is(:hover,:focus-visible) { filter:brightness(1.12); z-index:1; }
+#appearanceMenu [role=tooltip] {
+  position:absolute; bottom:calc(100% + 7px); left:50%; transform:translateX(-50%);
+  background:#423a31; color:#fffaf1; font:500 13px/1.4 system-ui; padding:6px 10px;
+  white-space:nowrap; border-radius:8px; pointer-events:none; opacity:0; transition:opacity .12s;
+}
+#appearanceMenu button:is(:hover,:focus-visible) [role=tooltip] { opacity:1; }
+@media (any-pointer:coarse) {
+  #appearanceMenu { left:auto; right:calc(100% + 9px); transform-origin:right bottom; }
+}
+@media (any-pointer:coarse) and (max-width:700px) {
+  body[data-bead="on"] #appearance { bottom:calc(100% + 74px); }
+}
+@media (max-height:345px) {
+  #appearanceMenu { bottom:-40px; padding:9px; }
+  #boardStyleLabel { margin-top:8px; }
+}
+@media (prefers-reduced-motion:reduce) { #appearanceMenu { animation:none; } }
 #resetWorkBtn { order:1; width:40px; height:40px; }
 #resetWorkBtn svg { width:21px; height:21px; }
 body[data-view="close"][data-finale="final"] .design-dock { opacity:1; visibility:visible; pointer-events:auto; }
@@ -567,18 +603,18 @@ body[data-gallery="piece"] #galleryControls { background:none; padding:0; box-sh
 #galleryDiscardError { margin:0 0 12px; font-size:13px; color:#9a4135; }
 body[data-gallery] #panel { visibility:hidden; }
 @media(max-width:760px) { .bead-bar { bottom:85px; max-width:90vw; } .bt-btn { width:38px; height:38px; } }
-#soundToggle { position:fixed; z-index:22; top:calc(16px + env(safe-area-inset-top,0px)); right:calc(16px + env(safe-area-inset-right,0px));
+#soundToggle, #languageToggle { position:fixed; z-index:22; top:calc(16px + env(safe-area-inset-top,0px)); right:calc(16px + env(safe-area-inset-right,0px));
   width:38px; height:38px; display:grid; place-items:center; border-radius:11px; cursor:pointer;
   background:var(--chip); border:1px solid var(--chip-line); color:var(--fg); box-shadow:0 2px 7px #403c291c; }
 body[data-bead="on"][data-view="close"] #soundToggle { right:calc(108px + env(safe-area-inset-right,0px)); }
-#soundToggle svg { width:19px; height:19px; }
+#soundToggle svg, #languageToggle svg { width:19px; height:19px; }
 #soundToggle[aria-pressed="true"] .muted, #soundToggle[aria-pressed="false"] .waves { display:none; }
 #bootError { position:fixed; inset:0; z-index:40; display:grid; place-content:center; text-align:center; padding:24px; background:var(--bg,#f5efe1); color:var(--fg,#403c29); }
 #loading[hidden], #bootError[hidden] { display:none; }
 #bootError a { color:inherit; text-underline-offset:4px; }
 
 /* ===== 디자인 창이 열린 동안: 창과 연필 버튼만 남기고 다른 버튼은 빠르게 사라짐 ===== */
-body[data-dm] :is(#soundToggle, .panel, .back-btn, #resetWorkBtn, .design-tip, .bead-preview, .bead-tools, .bead-bar, .next-btn, .esc-hint, .ex-hint, .board-tip) {
+body[data-dm] :is(#soundToggle, #languagePicker, .panel, .back-btn, #resetWorkBtn, .design-tip, .bead-preview, .bead-tools, .bead-bar, .next-btn, .esc-hint, .ex-hint, .board-tip) {
   opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transition: opacity .18s ease, visibility 0s .18s !important; }
 body[data-dm] #closeUi { z-index: 21; }                       /* 연필은 창 위에서도 눌러 닫을 수 있게 */
 #designBtn { transition: transform .22s cubic-bezier(.2, .8, .3, 1), box-shadow .22s ease, opacity .2s ease; }
@@ -848,6 +884,360 @@ body[data-dm] .prop-tip, body:not([data-view="close"]) .prop-tip { opacity: 0 !i
   .dm-help[aria-expanded="true"] + .dm-tip { display: block; }
 }
 </style>
+<style>
+#languagePicker { position:fixed; z-index:24; top:calc(16px + env(safe-area-inset-top,0px)); right:calc(62px + env(safe-area-inset-right,0px)); }
+#languageToggle { position:static; }
+#languageList { position:absolute; top:46px; right:0; width:134px; padding:5px; background:#fffaf1; border:1px solid var(--chip-line); border-radius:14px; box-shadow:0 6px 20px #403c2930; }
+#languageList button { display:flex; align-items:center; justify-content:space-between; padding:10px 12px; width:100%; font:inherit; font-size:14px; color:var(--fg); border:0; background:none; border-radius:9px; cursor:pointer; }
+#languageList button:hover, #languageList button[aria-pressed=true] { background:#e8ecde; color:#47593c; }
+#languageList button[aria-pressed=true]::after { content:"✓"; }
+#firstTour #languagePicker { position:absolute; top:10px; right:12px; }
+#firstTour:not([data-playing]) #tourHeading { padding-right:46px; }
+body[data-bead="on"][data-view="close"] #languagePicker { right:calc(154px + env(safe-area-inset-right,0px)); }
+@media (any-pointer: fine) {
+  .bead-bar { max-width:calc(100vw - 404px); }
+}
+@media (any-pointer: coarse) {
+  body[data-bead="on"][data-view="close"] #languagePicker { right:calc(var(--touch-right) + 46px); }
+  .bead-bar { max-width:calc(100% - 2 * (max(var(--touch-left),var(--touch-right)) + 96px)); }
+}
+@media (any-pointer: coarse) and (max-width:500px) {
+  body .bead-bar { max-width:calc(100% - var(--touch-left) - var(--touch-right) - 96px); }
+}
+@media (any-pointer:fine) and (max-width:640px) {
+  body .bead-bar { top:70px; left:120px; max-width:calc(100vw - 130px); translate:50% 0; }
+}
+html:lang(en) :is(.bt-tip,.design-tip,.cv-note,#tourText,.dm-hint) { word-break:normal; overflow-wrap:break-word; }
+html:lang(en) #tourActions { flex-wrap:wrap; }
+html:lang(en) #tourActions button { padding-inline:8px; }
+html:lang(en) .btns button { padding-inline:8px; }
+@media (any-pointer:coarse) and (max-width:430px) {
+  .phone-room-actions button { font-size:13px; padding-inline:7px; }
+  body #tourLaunch { padding-inline:9px; right:calc(108px + env(safe-area-inset-right,0px)); }
+  html:lang(en) .dm-top .dm-tool > button, html:lang(en) .dm-top .dm-start { font-size:12px; padding-inline:3px; }
+}
+@media (any-pointer:coarse) and (max-width:350px) {
+  body[data-view="room"]:not([data-gallery],[data-exhibit]) .phone-room-actions { top:calc(66px + env(safe-area-inset-top,0px)); }
+}
+</style>
+<script>
+const studioLanguage = (() => {
+  const english = {
+  "펜과 비즈판": "Pen & board",
+  "비즈펜": "Bead pen",
+  "비즈판": "Bead board",
+  "기본 펜": "Classic pen",
+  "루돌프 펜": "Rudolph pen",
+  "밝은색 판": "Light board",
+  "어두운색 판": "Dark board",
+  "벽에 페그보드가 걸린 작업 책상. 현재 시간에 맞춰 창문 빛이 바뀝니다.": "A craft desk with a wall-mounted pegboard. The sunlight changes with the time of day.",
+  "이미지 파일만 올릴 수 있어요.": "Please choose an image file.",
+  "작업실 효과음": "Sound effects",
+  "효과음 끄기": "Mute sound effects",
+  "작업실을 준비하고 있어요…": "Getting your studio ready…",
+  "작업실을 열지 못했어요. 연결을 확인하고 다시 시도해 주세요.": "Couldn’t open the studio. Check your connection and try again.",
+  "다시 열기": "Try again",
+  "시간과 빛": "Time & lighting",
+  "실시간": "Live",
+  "접기": "Collapse",
+  "해 높이": "Sun angle",
+  "해 방향": "Direction",
+  "일출": "Sunrise",
+  "일몰": "Sunset",
+  "위치": "Location",
+  "기기 시간대": "Device time zone",
+  "현재 위치 사용": "Use my location",
+  "서울": "Seoul",
+  "부산": "Busan",
+  "대구": "Daegu",
+  "광주": "Gwangju",
+  "대전": "Daejeon",
+  "제주": "Jeju",
+  "도쿄": "Tokyo",
+  "뉴욕": "New York",
+  "런던": "London",
+  "파리": "Paris",
+  "시드니": "Sydney",
+  "창문 방향": "Window faces",
+  "남향": "South",
+  "남동향": "Southeast",
+  "동향": "East",
+  "남서향": "Southwest",
+  "서향": "West",
+  "위치를 확인하고 있어요.": "Checking your location…",
+  "시간 미리보기": "Preview time",
+  "지금 시간": "Now",
+  "하루 돌려보기": "Play full day",
+  "무드등 켜짐": "Lamp on",
+  "작업실 이동": "Studio navigation",
+  "작업판": "Board",
+  "전시대": "Gallery",
+  "방 전체 보기로 돌아가기 (Esc)": "Back to the studio (Esc)",
+  "방으로": "Studio",
+  "현재 작업 초기화": "Clear board",
+  "디자인 선택": "Choose a pattern",
+  "드래그하여 회전": "Drag to rotate",
+  "시작": "Started",
+  "완성": "Finished",
+  "전시대 이동": "Browse gallery",
+  "이전 전시대": "Previous board",
+  "다음 전시대": "Next board",
+  "전시 작품 버리기": "Remove from gallery",
+  "정말 버리시겠어요?": "Delete this piece?",
+  "삭제 내용을 저장하지 못했어요. 다시 시도해 주세요.": "Couldn’t delete this piece. Please try again.",
+  "아니오": "Cancel",
+  "예": "Delete",
+  "비즈 색 고르기": "Choose a bead color",
+  "이전 색": "Previous color",
+  "다음 색": "Next color",
+  "놓은 비즈 시안": "Beads placed so far",
+  "도트 사이의 틈이 모두 메워질 때까지 전체를 골고루 다려 주세요.": "Iron evenly until all the gaps between the beads close.",
+  "시안": "Preview",
+  "영역 확대: 고른 3×3 칸을 가까이 보기": "Zoom in on a 3×3 area",
+  "고른 영역을 가까이 볼 수 있어요": "Take a closer look at part of the board",
+  "화면 확대·축소 (50~200%)": "Zoom (50–200%)",
+  "화면을 확대·축소할 수 있어요": "Zoom in or out",
+  "화면 배율": "Zoom level",
+  "뒤로 가기 (Ctrl+Z)": "Undo (Ctrl+Z)",
+  "뒤로 가기 (ctrl + Z)": "Undo (Ctrl+Z)",
+  "지금 쥔 도구: 손. 눌러서 도구 바꾸기": "Hand selected. Tap to switch tools.",
+  "손 · 눌러서 도구를 바꿔요": "Hand · Tap to switch tools",
+  "도구 고르기": "Choose a tool",
+  "위의 색 팔레트에서 색을 골라 주세요": "Pick a color from the palette above",
+  "테이핑 작업을 먼저 완료해주세요": "Tape the beads down first",
+  "작업판 이동": "Board navigation",
+  "이전 (Esc)": "Back (Esc)",
+  "esc를 누르면 돌아가요": "Press Esc to go back",
+  "끌어서 작품을 돌려 보세요": "Drag to rotate your piece",
+  "완성!": "All done!",
+  "벽에 전시하기": "Display on the wall",
+  "전시하기": "Display",
+  "붙이고 싶은 곳을 클릭하세요": "Choose a spot on the wall",
+  "테이프를 다 붙이면 다리미로 도구를 변경하세요": "Once the beads are covered, switch to the iron",
+  "테이프를 클릭한 채 끌면 회전할 수 있어요": "Drag the tape to rotate your piece",
+  "배치하기": "Place here",
+  "벽에 전시했어요": "Added to your gallery",
+  "작업 시작하기": "Start beading",
+  "다음 단계로": "Go to the next step",
+  "다음": "Next",
+  "목록": "My patterns",
+  "저장된 디자인의 목록을 볼 수 있어요": "Browse your saved patterns",
+  "업로드": "Upload",
+  "새로운 디자인을 등록할 수 있어요": "Make a pattern from an image",
+  "시작하기": "Start beading",
+  "디자인 창 닫기 (Esc)": "Close the editor (Esc)",
+  "32×32 비즈 도안": "32×32 bead pattern",
+  "색 팔레트": "Color palette",
+  "색 팔레트 도움말": "Palette help",
+  "색을 눌러 원하는 색으로 바꿔요.": "Select a color to change it.",
+  "색판의 ‘원래 색으로’ 버튼을 누르면 되돌릴 수 있어요.": "Choose “Reset color” to undo the change.",
+  "전체 색 팔레트 보기": "Show all colors",
+  "딸기": "Strawberry",
+  "도안 다듬기": "Edit pattern",
+  "선택된 색 없음": "No color selected",
+  "선택된 색": "Selected color",
+  "뒤로가기 (Ctrl+Z)": "Undo (Ctrl+Z)",
+  "뒤로가기 (ctrl + Z)": "Undo (Ctrl+Z)",
+  "색 지우기": "Erase",
+  "색 수정하기": "Draw",
+  "새 디자인 만들기": "New pattern",
+  "닫기 (Esc)": "Close (Esc)",
+  "이미지를 붙여넣거나 클릭해서 고르세요": "Paste an image or click to browse",
+  "업로드한 이미지를 픽셀로 변환해줘요": "Turn your image into a bead pattern",
+  "원본": "Original",
+  "자를 영역 고르기": "Choose a crop area",
+  "확대": "Zoom",
+  "자르기 확대": "Crop zoom",
+  "전체": "Fit",
+  "끌어서 위치를, 막대나 휠로 크기를 맞춰요": "Drag to reposition. Use the slider or scroll to zoom.",
+  "도안 미리보기": "Pattern preview",
+  "만들어질 도안": "Your new pattern",
+  "픽셀 아트로 읽기": "Keep original pixels",
+  "크기": "Size",
+  "도안 크기": "Pattern size",
+  "16칸": "16",
+  "24칸": "24",
+  "32칸": "32",
+  "48칸": "48",
+  "64칸": "64",
+  "색 개수": "Colors",
+  "자동": "Auto",
+  "색 개수 (맨 왼쪽은 자동)": "Color count (slide all the way left for Auto)",
+  "배경 지우기": "Remove background",
+  "선 또렷하게 (한 칸 굵기)": "Thin lines to one bead",
+  "외톨이 점 정리": "Remove stray pixels",
+  "테두리 넣기": "Add an outline",
+  "이름": "Name",
+  "이름을 적어 주세요": "Name your pattern",
+  "다른 이미지": "Change image",
+  "저장하기": "Save",
+  "저장된 디자인": "My patterns",
+  "색 고르기": "Choose a color",
+  "원래 색으로": "Reset color",
+  "화면에서 색 복사하기": "Pick a color from the screen",
+  "색 복사하기": "Eyedropper",
+  "색상": "Hue",
+  "튜토리얼": "Tutorial",
+  "작은 하트를 만들어 볼까요?": "Let’s make a little heart!",
+  "도안 만들기부터 벽에 전시하기까지 한 단계씩 보여 드려요. 시연을 보고 ‘다음’을 누르세요. ‘이전’으로 돌아가거나 같은 장면을 다시 볼 수도 있어요.": "Follow along from your first pattern to hanging your piece on the wall. Choose Next after each demo, Back to revisit a step, or Replay to watch it again.",
+  "바로 시작": "Skip tutorial",
+  "튜토리얼 보기": "Show me how",
+  "다시 보기": "Replay",
+  "이전": "Back",
+  "준비": "Getting started",
+  "작업판 열기": "Open the bead board",
+  "책상 가운데 비즈판을 누르면 작업 화면으로 들어가요. 시연이 끝나면 직접 ‘다음’을 눌러 주세요.": "Select the board in the middle of the desk. When the demo ends, choose Next to move on.",
+  "도안": "Pattern",
+  "디자인 창 열기": "Open the pattern editor",
+  "연필 버튼을 눌러요. ‘목록’에서 저장한 도안을 고르거나 ‘업로드’로 새 도안을 만들 수 있어요.": "Select the pencil. Open My patterns to use a saved design, or choose Upload to make your own.",
+  "사진을 도안으로 바꾸기": "Turn a photo into a pattern",
+  "이미지를 선택하거나 이곳에 끌어다 놓으세요. 원본을 움직이고 확대 막대를 조절해 도안에 담을 부분을 맞춰요.": "Choose an image or drop it here. Drag to frame your design and use the zoom slider to adjust the crop.",
+  "크기와 색을 정하고 저장하기": "Size and save your pattern",
+  "도안 크기와 색 개수, 배경 지우기를 조절해요. 이번에는 32칸으로 만들어요. 결과를 확인한 뒤 이름을 적고 ‘저장하기’를 눌러요.": "Choose a size and color count. You can also remove the background. We’ll use 32 for this heart. Check the preview, give it a name, and choose Save.",
+  "도안을 다듬고 시작하기": "Add the finishing touches",
+  "연필로 칸을 칠하고 지우개로 지워요. 되돌리기로 수정을 취소할 수 있어요. 도안이 준비되면 ‘시작하기’를 눌러요.": "Draw with the pencil, erase a bead, or use Undo to go back a step. When you’re ready, choose Start beading.",
+  "조작": "Controls",
+  "확대하고 이동하기": "Zoom and pan",
+  "돋보기의 막대로 배율을 조절해요. 확대하면 W·A·S·D로 이동할 수 있어요. 영역 확대 버튼으로는 3×3칸을 가까이 볼 수 있어요.": "Use the magnifying glass slider to zoom, then move around with W, A, S, and D. Use the area zoom tool for a close-up of a 3×3 section.",
+  "비즈": "Beading",
+  "펜에 색을 담아 꽂기": "Load the pen and place beads",
+  "위쪽 팔레트에서 색을 고르면 펜에 비즈가 채워져요. 같은 색으로 빛나는 돌기를 하나씩 눌러 보세요.": "Pick a color from the top palette to load your pen. Tap the pegs that light up in that color.",
+  "잘못 꽂은 비즈 빼기": "Remove a misplaced bead",
+  "되돌리기나 Ctrl+Z는 마지막 비즈를 빼요. 특정 비즈만 빼려면 도구 메뉴에서 집게를 고른 뒤 그 비즈를 누르세요.": "Use Undo or Ctrl+Z to remove the last bead. To pick out a specific bead, select Tweezers from the tool menu and tap the bead.",
+  "빈칸 채우기": "Fill in the gaps",
+  "다시 색을 선택하고 같은 색이 이어진 칸은 누른 채 끌어 채워요. 시안에서 빠진 칸을 확인하세요. 도구 메뉴의 손을 고르면 도구를 내려놓아요.": "Pick a color again and drag along a row to fill it in. Check the preview for gaps. Choose Hand from the tool menu to put your tool down.",
+  "마무리": "Finishing",
+  "테이프로 고정하기": "Tape the beads down",
+  "도구에서 테이프를 고르고 비즈 바깥에서 반대편까지 누른 채 끌어요. 손을 떼면 잘려요. 넓은 도안은 여러 줄로 덮어 주세요.": "Choose Tape. Start just outside the design and drag across to the other side. Release to cut the tape. Use more strips to cover wider designs.",
+  "다리미로 골고루 붙이기": "Fuse the beads",
+  "다리미를 고르고 누른 채 천천히 문질러요. 비즈 사이의 틈이 모두 메워져야 해요. 열을 주기 시작하면 비즈를 바꿀 수 없어요.": "Choose Iron. Press and hold as you move slowly over the tape until the gaps close. Once you start ironing, the beads are set in place.",
+  "테이프 끝을 잡아 올리기": "Lift your piece off the board",
+  "다리미가 내려가면 테이프 가장자리가 빛나요. 끝부분을 잡고 반대쪽으로 길게 끌어 작품을 판에서 들어 올려요.": "When the iron moves away, the edge of the tape will glow. Grab that edge and drag all the way across the board to lift your piece.",
+  "작품을 떼고 돌려 보기": "Peel and rotate",
+  "테이프를 잡고 끌면 방향이 바뀌어요. 비즈 가장자리를 잡아 반대쪽으로 넘겨 테이프에서 떼세요. 완성작은 드래그해서 돌려 볼 수 있어요.": "Drag the tape to turn your piece. Grab the edge of the beads and peel them back across the tape. Drag your finished piece to see it from every angle.",
+  "전시": "Gallery",
+  "벽에 작품 걸기": "Hang your piece",
+  "‘전시하기’를 누르고 벽에서 원하는 자리를 골라요. 다른 작품과 겹치지 않는지 확인하고 ‘배치하기’를 누르면 작업판이 비워져요.": "Choose Display and pick a spot on the wall. Check that your piece doesn’t overlap anything, then choose Place here to free up the board.",
+  "전시한 작품 다시 보기": "Visit your gallery",
+  "작업실에서 벽의 전시판을 누르면 작품을 다시 볼 수 있어요. 시연용 하트는 따로 저장되지 않아요. 이제 내 작업실에서 시작해 보세요.": "Select the wall display in your studio to see your work. The practice heart won’t be saved. Now it’s your turn!",
+  "효과음 켜기": "Unmute sound effects",
+  "시연 대기 시간 초과": "Demo timed out",
+  "도구를 선택할 수 없습니다. ": "Couldn’t select tool: ",
+  "작은 하트.png": "Little Heart.png",
+  "비즈 배치 오류": "Couldn’t place bead",
+  "장면 준비 중": "Loading…",
+  "내 작업실로": "My studio",
+  "시연 중": "Playing",
+  "시연 완료": "Done",
+  "시연을 다시 재생해 주세요": "Please replay this step",
+  "북": "N",
+  "북동": "NE",
+  "동": "E",
+  "남동": "SE",
+  "남": "S",
+  "남서": "SW",
+  "서": "W",
+  "북서": "NW",
+  "무드등 꺼짐": "Lamp off",
+  "추정 위치": "Estimated location",
+  "브라우저에 위치를 묻고 있어요.": "Waiting for location access…",
+  "위치 기능이 없어서": "Location services aren’t supported.",
+  "위치를 받을 수 없어서": "Location unavailable.",
+  "현재 위치": "Current location",
+  "기본 설정으로": "",
+  "없음": "None",
+  "진 뒤": "Set",
+  "돌려보는 중": "Playing",
+  "미리보기": "Preview",
+  "멈추기": "Pause",
+  "펼치기": "Expand",
+  "도안이 없어요": "No pattern selected",
+  "작업으로 돌아가기": "Resume",
+  " 도안 편집": " pattern editor",
+  "샘플": "Sample",
+  "삭제": "Delete",
+  "이 이미지는 열 수 없어요. 다른 파일로 해 주세요.": "Can’t open this image. Try another file.",
+  "칸이 하나도 없어요. 자르는 영역이나 배경 지우기를 바꿔 보세요.": "No beads to place. Try a different crop or turn off background removal.",
+  "배경이 한 가지 색이 아니라 투명한 곳만 지웠어요": "The background has several colors, so only transparent areas were removed.",
+  "도안에 칸이 하나도 없어요.": "This pattern has no beads.",
+  "저장 공간이 모자라요. 목록에서 안 쓰는 도안을 지워 주세요.": "Storage is full. Delete an unused pattern from My patterns and try again.",
+  "연필·지우개로 칸을 다듬을 수 있어요. 다 되면 시작하기를 눌러 주세요.": "Use the pencil and eraser to touch up your pattern, then choose Start beading.",
+  "도안이 없어요. 연필 버튼에서 도안을 켜 주세요.": "Select the pencil to choose a pattern first.",
+  "32×32, 48×48 또는 64×64 시안을 선택해 주세요.": "Choose a 32×32, 48×48, or 64×64 pattern.",
+  "작업 선택을 저장하지 못했어요. 저장 공간과 작업 데이터를 확인해 주세요.": "Couldn’t save your selection. Check your storage and saved work.",
+  "손": "Hand",
+  "비즈 펜": "Bead pen",
+  "테이프": "Tape",
+  "다리미": "Iron",
+  "집게": "Tweezers",
+  "손 · 들고 있는 도구를 내려놓아요": "Hand · Put down your tool",
+  "비즈 펜 · 색을 담아 판에 비즈를 꽂아요": "Bead pen · Pick a color and place beads",
+  "테이프 · 비즈 위를 끌어서 덮어요": "Tape · Drag across the beads to secure them",
+  "다리미 · 테이프 위를 문질러 비즈를 녹여 붙여요": "Iron · Glide over the tape to fuse the beads",
+  "집게 · 꽂은 비즈를 하나씩 빼요": "Tweezers · Remove one bead at a time",
+  "비즈 채우기": "Place beads",
+  "테이핑하기": "Apply tape",
+  "다림질하기": "Iron beads",
+  "마무리 중에는 도구를 바꿀 수 없어요": "Finish your piece before switching tools",
+  "다림질을 시작한 뒤에는 비즈를 바꿀 수 없어요": "You can’t move beads once you start ironing",
+  "테이프를 붙인 뒤에는 비즈를 바꿀 수 없어요 (뒤로 가기로 테이프를 떼면 다시 쓸 수 있어요)": "Undo the tape strips before changing beads",
+  "다림질을 시작한 뒤에는 테이프를 더 붙일 수 없어요": "You can’t add tape once you start ironing",
+  "손 · 눌러서 쓸 도구를 골라요": "Hand · Tap to choose a tool",
+  "작업 데이터를 읽지 못했어요. 기존 작업을 보존했어요.": "Couldn’t load your board. Your saved work is still there.",
+  "현재 보드의 작업을 비울까요? 벽에 전시한 작품은 보관됩니다.": "Clear this board? Pieces in your gallery will stay on the wall.",
+  "다른 작품과 겹쳐요": "That spot overlaps another piece",
+  "일부 전시 데이터를 읽지 못했어요": "Some pieces couldn’t be loaded",
+  "살펴볼 작품을 선택하세요": "Select a piece for a closer look",
+  "아직 전시한 작품이 없어요": "Your gallery is empty",
+  "기록 없음": "No date",
+  "전시대로": "Gallery",
+  "전시 목록을 읽지 못했어요. 기존 전시 목록과 현재 작업을 보관했어요.": "Couldn’t load the gallery. Your gallery and current work are safe.",
+  "전시 목록을 저장하지 못했어요. 현재 작업을 보관했으니 저장 상태를 확인해 주세요.": "Couldn’t save to the gallery. Your work is still on the board. Check your storage and try again.",
+  "비즈 아트 작업실": "Bead Art Studio",
+  "도안을 고르고 비즈를 꽂아 나만의 작품을 만드는 3D 비즈 아트 게임입니다.": "Choose a pattern, place your beads, and create your own 3D bead art.",
+  "새 도안": "New pattern",
+  "종료": "Exit",
+  "튜토리얼 종료": "Exit tutorial"
+};
+  const key = 'studio.language';
+  let lang = 'ko';
+  try { if (localStorage.getItem(key) === 'en') lang = 'en'; } catch {}
+  document.documentElement.lang = lang;
+  const t = source => lang === 'en' ? english[source] ?? source : source;
+  // Bind only the original interface. Never translate user-entered pattern names.
+  function bind(roots, signal) {
+    const labels = [];
+    function collect(node) {
+      if (node.nodeType === 1) {
+        if (node.matches('script,style,svg')) return;
+        for (const attr of ['title','aria-label','placeholder','content']) {
+          const value = node.getAttribute(attr);
+          if (value && Object.hasOwn(english,value))
+            labels.push(() => node.setAttribute(attr,t(value)));
+        }
+        for (const child of node.childNodes) collect(child);
+      } else if (node.nodeType === 3) {
+        const value = node.data, label = value.trim();
+        if (Object.hasOwn(english,label))
+          labels.push(() => { node.data = value.replace(label,t(label)); });
+      }
+    }
+    roots.forEach(collect);
+    const update = () => labels.forEach(render => render());
+    update();
+    window.addEventListener('studio-language',update,{signal});
+  }
+  function select(code) {
+    if (code === lang || !['en','ko'].includes(code)) return;
+    lang = code;
+    document.documentElement.lang = code;
+    try { localStorage.setItem(key,code); } catch {}
+    window.dispatchEvent(new Event('studio-language'));
+  }
+  return {t,bind,select,get en(){return lang === 'en'}};
+})();
+const tr = studioLanguage.t;
+</script>
 </head>
 <body>
 
@@ -931,6 +1321,35 @@ body[data-dm] .prop-tip, body:not([data-view="close"]) .prop-tip { opacity: 0 !i
     <span>방으로</span>
   </button>
   <div class="design-dock">
+    <div id="appearance">
+      <button class="pencil-btn" id="appearanceBtn" type="button" aria-label="펜과 비즈판" aria-expanded="false" aria-controls="appearanceMenu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path stroke-width="2.2" d="M7.5 7.5h.01M12 7.5h.01M16.5 7.5h.01M7.5 12h.01M12 12h.01M16.5 12h.01M7.5 16.5h.01M12 16.5h.01M16.5 16.5h.01"/></svg>
+      </button>
+      <div id="appearanceMenu" hidden>
+        <div id="penStyleLabel">비즈펜</div>
+        <div role="group" aria-labelledby="penStyleLabel">
+          <button type="button" data-pen="classic" aria-label="기본 펜">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(35 12 12)"><path d="M9 9a4 4 0 1 1 6 0l-.6 9-2.4 4-2.4-4Z"/><path d="M9 9h6m-5.4 8h4.8M12 11v4"/></g></svg>
+            <span role="tooltip">기본 펜</span>
+          </button>
+          <button type="button" data-pen="rudolph" aria-label="루돌프 펜">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9C4 7 3 5 4 2m1 4L2 5m15 4c3-2 4-4 3-7m-1 4 3-1M6 10 2 9q0 4 4 4m12-3 4-1q0 4-4 4"/><rect x="5.5" y="8" width="13" height="13" rx="6"/><path d="M9 13v1m6-1v1"/><ellipse cx="12" cy="17" rx="1.9" ry="1.45" fill="#f59c81" stroke="none"/></svg>
+            <span role="tooltip">루돌프 펜</span>
+          </button>
+        </div>
+        <div id="boardStyleLabel">비즈판</div>
+        <div role="group" aria-labelledby="boardStyleLabel">
+          <button type="button" data-board="light" aria-label="밝은색 판">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+            <span role="tooltip">밝은색 판</span>
+          </button>
+          <button type="button" data-board="dark" aria-label="어두운색 판">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/><path d="M17 3v5m-2.5-2.5h5"/></svg>
+            <span role="tooltip">어두운색 판</span>
+          </button>
+        </div>
+      </div>
+    </div>
     <button id="resetWorkBtn" class="pencil-btn" aria-label="현재 작업 초기화"></button><span class="design-tip" role="tooltip">현재 작업 초기화</span>
     <button class="pencil-btn" id="designBtn" aria-label="디자인 선택" aria-describedby="designTip">
       <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
@@ -1225,7 +1644,7 @@ const workshopAudio = (() => {
   try { enabled = localStorage.getItem('studio.sound') !== 'off'; } catch {}
   function syncButton() {
     button.setAttribute('aria-pressed', String(enabled));
-    button.title = enabled ? '효과음 끄기' : '효과음 켜기';
+    button.title = enabled ? tr('효과음 끄기') : tr('효과음 켜기');
   }
   function unlock(gesture) {
     if (!enabled || document.hidden) return;
@@ -1437,6 +1856,9 @@ const tourSession={index:0,restore:false,checkpoints:[]};
 const initialData = {...document.body.dataset};
 function mountWorkshop(expanding = false, starting = false) {
 const lifetime = new AbortController();
+studioLanguage.bind(roots,lifetime.signal);
+const beadCount = n => n + (n === 1 ? ' bead' : ' beads');
+const patternStats = info => info.colors + (info.colors === 1 ? ' color' : ' colors') + ' · ' + beadCount(info.n);
 const compactTouch = matchMedia('(any-pointer: coarse) and (max-width: 500px), (any-pointer: coarse) and (max-height: 500px)');
 function listen(target, type, fn, options) {
   const opts = typeof options === 'boolean' ? {capture:options} : options;
@@ -1483,7 +1905,7 @@ function playWorkshopDemo() {
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const until=async test=>{
     for(let n=0;n<600;n++){ if(test())return; await wait(60); }
-    throw Error('시연 대기 시간 초과');
+    throw Error(tr('시연 대기 시간 초과'));
   };
   const point=new THREE.Vector3(), peg=i=>pegPos(i,new THREE.Vector3());
   const center=peg(15*DN+15); center.z+=PEGS.pitch*.5;
@@ -1513,8 +1935,8 @@ function playWorkshopDemo() {
   }
   async function tool(name) {
     await mark('btTool');openToolPop();await wait(250);
-    const btn=Array.from(toolPop.querySelectorAll('button')).find(b=>b.getAttribute('aria-label')===TOOL_NAME[name]);
-    if(!btn)throw Error('도구를 선택할 수 없습니다. '+name);
+    const btn=Array.from(toolPop.querySelectorAll('button')).find(b=>b.getAttribute('aria-label')===tr(TOOL_NAME[name]));
+    if(!btn)throw Error(tr('도구를 선택할 수 없습니다. ')+name);
     await mark(btn);chooseTool(name,btn);
   }
   async function loadHeart(){
@@ -1523,7 +1945,7 @@ function playWorkshopDemo() {
     for(const n of [1,3,5,6,7,8,9,11,12,13,17]) ctx.fillRect(13+n%5,14+Math.floor(n/5),1,1);
     const blob=await new Promise(resolve=>image.toBlob(resolve));
     if(lifetime.signal.aborted)return;
-    await cvLoad(new File([blob],'작은 하트.png',{type:'image/png'}));
+    await cvLoad(new File([blob],tr('작은 하트.png'),{type:'image/png'}));
     await until(()=>CV.out);
     cvPix.checked=cvLine.checked=cvClean.checked=cvSharp.checked=false;
     CV.crop={cx:16,cy:16,side:32};cvZoom.value=0;cvRun();
@@ -1538,26 +1960,26 @@ function playWorkshopDemo() {
   }
   async function put(i){
     await until(canPlace);aim(peg(i));await wait(220);
-    aim(peg(i),true);if(!placeAt(i))throw Error('비즈 배치 오류');await wait(160);
+    aim(peg(i),true);if(!placeAt(i))throw Error(tr('비즈 배치 오류'));await wait(160);
   }
   const steps=[
-    ['준비','작업판 열기','책상 가운데 비즈판을 누르면 작업 화면으로 들어가요. 시연이 끝나면 직접 ‘다음’을 눌러 주세요.',async()=>{
+    [tr('준비'),tr('작업판 열기'),tr('책상 가운데 비즈판을 누르면 작업 화면으로 들어가요. 시연이 끝나면 직접 ‘다음’을 눌러 주세요.'),async()=>{
       boardHover=true;aim(center);await wait(900);aim(center,true);goView(1);await until(()=>view.t===1);
     }],
-    ['도안','디자인 창 열기','연필 버튼을 눌러요. ‘목록’에서 저장한 도안을 고르거나 ‘업로드’로 새 도안을 만들 수 있어요.',async()=>{
+    [tr('도안'),tr('디자인 창 열기'),tr('연필 버튼을 눌러요. ‘목록’에서 저장한 도안을 고르거나 ‘업로드’로 새 도안을 만들 수 있어요.'),async()=>{
       await mark('designBtn');openDesign();await mark('dmList');await mark('dmUpload',true);
     }],
-    ['도안','사진을 도안으로 바꾸기','이미지를 선택하거나 이곳에 끌어다 놓으세요. 원본을 움직이고 확대 막대를 조절해 도안에 담을 부분을 맞춰요.',async()=>{
+    [tr('도안'),tr('사진을 도안으로 바꾸기'),tr('이미지를 선택하거나 이곳에 끌어다 놓으세요. 원본을 움직이고 확대 막대를 조절해 도안에 담을 부분을 맞춰요.'),async()=>{
       await mark('cvDrop');await loadHeart();await mark('cvZoom');
       for(const z of [8,18,29,36,28,19,10,0]){cvSetZoom(z);await wait(110)}
       cvRun();await wait(250);
     }],
-    ['도안','크기와 색을 정하고 저장하기','도안 크기와 색 개수, 배경 지우기를 조절해요. 이번에는 32칸으로 만들어요. 결과를 확인한 뒤 이름을 적고 ‘저장하기’를 눌러요.',async()=>{
+    [tr('도안'),tr('크기와 색을 정하고 저장하기'),tr('도안 크기와 색 개수, 배경 지우기를 조절해요. 이번에는 32칸으로 만들어요. 결과를 확인한 뒤 이름을 적고 ‘저장하기’를 눌러요.'),async()=>{
       await mark(cvSize.querySelector('[data-v="32"]'),true);await mark('cvCols');await mark('cvBg');await mark('cvName');await mark('cvSave',true);
       if(CV.src)throw Error('도안 저장 실패');
       store.set(CURSTORE,curId);
     }],
-    ['도안','도안을 다듬고 시작하기','연필로 칸을 칠하고 지우개로 지워요. 되돌리기로 수정을 취소할 수 있어요. 도안이 준비되면 ‘시작하기’를 눌러요.',async()=>{
+    [tr('도안'),tr('도안을 다듬고 시작하기'),tr('연필로 칸을 칠하고 지우개로 지워요. 되돌리기로 수정을 취소할 수 있어요. 도안이 준비되면 ‘시작하기’를 눌러요.'),async()=>{
       await mark('edBrush');setTool('brush');await wait(500);
       await mark('edErase');setTool('erase');
       const i=design.cells.findIndex(v=>v!==255), r=dmGrid.getBoundingClientRect();
@@ -1566,25 +1988,25 @@ function playWorkshopDemo() {
       await wait(440);await mark('edUndo');edUndo();await wait(350);
       await mark('dmStart');startBeadWork();saveRecord();
     }],
-    ['조작','확대하고 이동하기','돋보기의 막대로 배율을 조절해요. 확대하면 W·A·S·D로 이동할 수 있어요. 영역 확대 버튼으로는 3×3칸을 가까이 볼 수 있어요.',async()=>{
+    [tr('조작'),tr('확대하고 이동하기'),tr('돋보기의 막대로 배율을 조절해요. 확대하면 W·A·S·D로 이동할 수 있어요. 영역 확대 버튼으로는 3×3칸을 가까이 볼 수 있어요.'),async()=>{
       await mark('btZoom');setZoomOpen(true);await mark('zsTrack');setZoomPct(165);
       await until(()=>CZ.z>1.55);await wait(400);setZoomOpen(false);
       for(let i=0;i<=20;i++){CZ.pan.x=.056*Math.sin(i*Math.PI/20);placeCamera();needRender=true;await wait(50)}
       await mark('btArea');
       aim(center);setMag('pick');await wait(500);enterZoom();await until(()=>zoomV.t===1);await wait(650);exitZoom();await until(()=>zoomV.t===0);
     }],
-    ['비즈','펜에 색을 담아 꽂기','위쪽 팔레트에서 색을 고르면 펜에 비즈가 채워져요. 같은 색으로 빛나는 돌기를 하나씩 눌러 보세요.',async()=>{
+    [tr('비즈'),tr('펜에 색을 담아 꽂기'),tr('위쪽 팔레트에서 색을 고르면 펜에 비즈가 채워져요. 같은 색으로 빛나는 돌기를 하나씩 눌러 보세요.'),async()=>{
       await ink();for(const i of cells().slice(0,2))await put(i);await wait(260);
     }],
-    ['비즈','잘못 꽂은 비즈 빼기','되돌리기나 Ctrl+Z는 마지막 비즈를 빼요. 특정 비즈만 빼려면 도구 메뉴에서 집게를 고른 뒤 그 비즈를 누르세요.',async()=>{
+    [tr('비즈'),tr('잘못 꽂은 비즈 빼기'),tr('되돌리기나 Ctrl+Z는 마지막 비즈를 빼요. 특정 비즈만 빼려면 도구 메뉴에서 집게를 고른 뒤 그 비즈를 누르세요.'),async()=>{
       await mark('btUndo');undoBead();await wait(450);await tool('tweezers');
       const i=placed.order[0];aim(peg(i));await wait(600);aim(peg(i),true);removeBead(i,true);await wait(750);
     }],
-    ['비즈','빈칸 채우기','다시 색을 선택하고 같은 색이 이어진 칸은 누른 채 끌어 채워요. 시안에서 빠진 칸을 확인하세요. 도구 메뉴의 손을 고르면 도구를 내려놓아요.',async()=>{
+    [tr('비즈'),tr('빈칸 채우기'),tr('다시 색을 선택하고 같은 색이 이어진 칸은 누른 채 끌어 채워요. 시안에서 빠진 칸을 확인하세요. 도구 메뉴의 손을 고르면 도구를 내려놓아요.'),async()=>{
       await ink();for(const i of cells())if(!placed.col[i])await put(i);
       await mark('beadPreview');await tool('hand');await until(()=>penMode==='rest');
     }],
-    ['마무리','테이프로 고정하기','도구에서 테이프를 고르고 비즈 바깥에서 반대편까지 누른 채 끌어요. 손을 떼면 잘려요. 넓은 도안은 여러 줄로 덮어 주세요.',async()=>{
+    [tr('마무리'),tr('테이프로 고정하기'),tr('도구에서 테이프를 고르고 비즈 바깥에서 반대편까지 누른 채 끌어요. 손을 떼면 잘려요. 넓은 도안은 여러 줄로 덮어 주세요.'),async()=>{
       await tool('tape');
       const edge=sign=>point.copy(center).addScaledVector(new THREE.Vector3(1,0,0),PEGS.pitch*5*sign);
       aim(edge(-1));await until(()=>tapeMode==='held');await wait(270);beginStrip();
@@ -1592,20 +2014,20 @@ function playWorkshopDemo() {
       endStrip();putDownTape();await until(()=>tapeMode==='rest');
       if(!strips.length)throw Error('테이프가 붙지 않았습니다.');
     }],
-    ['마무리','다리미로 골고루 붙이기','다리미를 고르고 누른 채 천천히 문질러요. 비즈 사이의 틈이 모두 메워져야 해요. 열을 주기 시작하면 비즈를 바꿀 수 없어요.',async()=>{
+    [tr('마무리'),tr('다리미로 골고루 붙이기'),tr('다리미를 고르고 누른 채 천천히 문질러요. 비즈 사이의 틈이 모두 메워져야 해요. 열을 주기 시작하면 비즈를 바꿀 수 없어요.'),async()=>{
       await tool('iron');aim(center);await until(()=>ironMode==='held');ironPress=true;
       for(let k=0;k<180&&!ironDone;k++){
         point.copy(center);point.x+=.045*Math.sin(k*.38);point.z+=.013*Math.sin(k*.71);aim(point,true);await wait(90);
       }
       ironPress=false;await until(()=>finale==='tape');
     }],
-    ['마무리','테이프 끝을 잡아 올리기','다리미가 내려가면 테이프 가장자리가 빛나요. 끝부분을 잡고 반대쪽으로 길게 끌어 작품을 판에서 들어 올려요.',async()=>{
+    [tr('마무리'),tr('테이프 끝을 잡아 올리기'),tr('다리미가 내려가면 테이프 가장자리가 빛나요. 끝부분을 잡고 반대쪽으로 길게 끌어 작품을 판에서 들어 올려요.'),async()=>{
       const edge=center.clone();edge.x-=PEGS.pitch*4.8;aim(edge);await wait(750);
       startPeel1(edge);fin.drag=false;fin.target=fin.fEnd;
       for(let k=0;k<=12;k++){point.copy(edge);point.x+=k*.01;aim(point,true);await wait(56)}
       await until(()=>finale==='lifted');
     }],
-    ['마무리','작품을 떼고 돌려 보기','테이프를 잡고 끌면 방향이 바뀌어요. 비즈 가장자리를 잡아 반대쪽으로 넘겨 테이프에서 떼세요. 완성작은 드래그해서 돌려 볼 수 있어요.',async()=>{
+    [tr('마무리'),tr('작품을 떼고 돌려 보기'),tr('테이프를 잡고 끌면 방향이 바뀌어요. 비즈 가장자리를 잡아 반대쪽으로 넘겨 테이프에서 떼세요. 완성작은 드래그해서 돌려 볼 수 있어요.'),async()=>{
       await until(()=>finale==='lifted');
       piece.grp.getWorldPosition(point);point.x-=PEGS.pitch*2;aim(point);await wait(600);
       startPeel2(point);fin.drag=false;fin.target=Math.PI;
@@ -1614,13 +2036,13 @@ function playWorkshopDemo() {
       const q=piece.grp.quaternion.clone();
       for(let i=0;i<=24;i++){const u=Math.sin(i*Math.PI/12);show(innerWidth*.5+u*70,innerHeight*.5,true);piece.grp.quaternion.copy(q);piece.grp.rotateZ(u*.58);needRender=true;await wait(52)}
     }],
-    ['전시','벽에 작품 걸기','‘전시하기’를 누르고 벽에서 원하는 자리를 골라요. 다른 작품과 겹치지 않는지 확인하고 ‘배치하기’를 누르면 작업판이 비워져요.',async()=>{
+    [tr('전시'),tr('벽에 작품 걸기'),tr('‘전시하기’를 누르고 벽에서 원하는 자리를 골라요. 다른 작품과 겹치지 않는지 확인하고 ‘배치하기’를 누르면 작업판이 비워져요.'),async()=>{
       await mark('exhibitBtn');startExhibit();lastPtr.x=innerWidth*.5;lastPtr.y=innerHeight*.5;
       await until(()=>ex.mode==='hold');
       for(let i=0;i<=16;i++){aim(point.set(-.013*i,BOARD.cy+.007*i,boardFront));await wait(55)}
       aimExhibit({clientX:lastPtr.x,clientY:lastPtr.y});await mark('exPlace');placeOnWall();await until(()=>ex.mode==='none');
     }],
-    ['전시','전시한 작품 다시 보기','작업실에서 벽의 전시판을 누르면 작품을 다시 볼 수 있어요. 시연용 하트는 따로 저장되지 않아요. 이제 내 작업실에서 시작해 보세요.',async()=>{
+    [tr('전시'),tr('전시한 작품 다시 보기'),tr('작업실에서 벽의 전시판을 누르면 작품을 다시 볼 수 있어요. 시연용 하트는 따로 저장되지 않아요. 이제 내 작업실에서 시작해 보세요.'),async()=>{
       aim(point.set(-.208,BOARD.cy+.112,boardFront));await wait(700);openGallery();await until(()=>wallV.t===1);
       const record=activeWall().pieces[0];
       if(record){aim(point.set(record.x,record.y,boardFront));await wait(500);selectGalleryPiece({clientX:lastPtr.x,clientY:lastPtr.y});await until(()=>gallery.progress===1)}
@@ -1632,7 +2054,7 @@ function playWorkshopDemo() {
     if(lifetime.signal.aborted)return;
     session.index=index;session.restore=true;
     next.disabled=prev.disabled=replay.disabled=true;cursor.hidden=true;
-    $('tourStatus').textContent='장면 준비 중';
+    $('tourStatus').textContent=tr('장면 준비 중');
     disposeWorkshop();
     mountWorkshop();
   }
@@ -1641,10 +2063,10 @@ function playWorkshopDemo() {
     const [chapter,title,body,animate]=steps[index];
     dialog.classList.toggle('above',index===0||index===13);
     cursor.hidden=true;prev.disabled=index===0;next.disabled=true;replay.disabled=true;
-    next.textContent=index===steps.length-1?'내 작업실로':'다음';
+    next.textContent=index===steps.length-1?tr('내 작업실로'):tr('다음');
     $('tourStep').textContent=chapter+'  ·  '+(index+1)+' / '+steps.length;
     $('tourProgress').style.width=(index+1)/steps.length*100+'%';
-    $('tourHeading').textContent=title;$('tourText').textContent=body;$('tourStatus').textContent='시연 중';
+    $('tourHeading').textContent=title;$('tourText').textContent=body;$('tourStatus').textContent=tr('시연 중');
     card.scrollTop=0;
     try{
       if(restoring){
@@ -1662,9 +2084,9 @@ function playWorkshopDemo() {
         session.checkpoints[index]=new Map(tutorialMemory);
       }
       await wait(360);await animate();await wait(320);
-      cursor.hidden=true;$('tourStatus').textContent='시연 완료';next.disabled=false;
+      cursor.hidden=true;$('tourStatus').textContent=tr('시연 완료');next.disabled=false;
     }catch(e){
-      console.error(e);$('tourStatus').textContent='시연을 다시 재생해 주세요';cursor.hidden=true;
+      console.error(e);$('tourStatus').textContent=tr('시연을 다시 재생해 주세요');cursor.hidden=true;
     }
     replay.disabled=false;
   }
@@ -1678,7 +2100,7 @@ function playWorkshopDemo() {
 
 function disposeWorkshop(){
     lifetime.abort();
-    const resources = new Set();
+    const resources = new Set([classicShell, penMats.shell]);
     scene.traverse(obj => {
       if (obj.geometry) resources.add(obj.geometry);
       if (obj.isInstancedMesh) resources.add(obj);
@@ -2567,6 +2989,7 @@ function buildPen(L) {
   const cocoa = new THREE.MeshStandardMaterial({color:0x834222,roughness:.24,metalness:.14,emissive:0x361807});
   const caramel = new THREE.MeshStandardMaterial({color:0xb56637,roughness:.29,metalness:.18,emissive:0x512710});
   const face = new THREE.Group();
+  grp.userData.decoration = face;
   face.scale.setScalar(L);
   lidMesh.add(face);
   const features = [];
@@ -3292,7 +3715,7 @@ const moodBtn = document.getElementById('mood');
 function setMood(on) {
   moodOn = on;
   if (reduceMotion) { moodLevel = on ? 1 : 0; applyMood(); }
-  moodBtn.textContent = on ? '무드등 켜짐' : '무드등 꺼짐';
+  moodBtn.textContent = on ? tr('무드등 켜짐') : tr('무드등 꺼짐');
   moodBtn.setAttribute('aria-pressed', String(on));
   store.set('room.mood', on ? '1' : '0');
 }
@@ -3372,6 +3795,13 @@ listen(renderer.domElement, 'click', e => {
 /* ---------- 보기 전환 ---------- */
 // data-view: room(방) → to-close(이동 중) → close(클로즈업) → to-room(돌아가는 중)
 document.body.dataset.view = 'room';
+listen(window,'keydown',e=>{
+  if (e.key !== 'Escape' || appearanceMenu.hidden) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  setAppearanceOpen(false);
+  appearanceBtn.focus({preventScroll:true});
+},true);
 function goView(target) {
   if (view.target === target) return; if (target) beadAnalytics?.milestone?.('bead_01_workspace');
   sound('cloth', .72);
@@ -3436,19 +3866,19 @@ const store = {
 };
 const workLoadFailed = () => [...workKeys].some(key => unreadableStorage.has(workKey(key)));
 function setPlace(lat, lon, name, note) {
-  place.lat = lat; place.lon = lon; place.name = name;
-  placeNote.textContent = note;
+  place.lat = lat; place.lon = lon; place.name = name; place.note = note;
+  placeNote.textContent = note().trim();
   computeDayEvents(); refresh();
 }
 function guessFromTimezone(prefix) {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
   const key = TZ_PLACE[tz];
-  if (key) { const [a, b, n] = PLACES[key]; setPlace(a, b, n, `${prefix} 컴퓨터 시간대(${tz})로 ${n} 근처라고 추정했어요.`); return; }
+  if (key) { const [a, b, n] = PLACES[key]; setPlace(a, b, n, () => (studioLanguage.en ? `${tr(prefix)} Your time zone (${tz}) puts you near ${tr(n)}.` : `${prefix} 컴퓨터 시간대(${tz})로 ${n} 근처라고 추정했어요.`)); return; }
   const lon = -new Date().getTimezoneOffset() / 60 * 15;
-  setPlace(37.5, lon, '추정 위치', `${prefix} 시간대 기준 경도 ${lon.toFixed(0)}°로 추정했어요.`);
+  setPlace(37.5, lon, '추정 위치', () => (studioLanguage.en ? `${tr(prefix)} Your time zone suggests a longitude of ${lon.toFixed(0)}°.` : `${prefix} 시간대 기준 경도 ${lon.toFixed(0)}°로 추정했어요.`));
 }
 function autoLocate() {
-  placeNote.textContent = '브라우저에 위치를 묻고 있어요.';
+  place.note = null; placeNote.textContent = tr('브라우저에 위치를 묻고 있어요.');
   if (!('geolocation' in navigator)) { guessFromTimezone('위치 기능이 없어서'); return; }
   let done = false;
   const fail = () => { if (!done) { done = true; guessFromTimezone('위치를 받을 수 없어서'); } };
@@ -3457,7 +3887,7 @@ function autoLocate() {
     navigator.geolocation.getCurrentPosition(p => {
       if (done) return; done = true; clearTimeout(timer);
       setPlace(p.coords.latitude, p.coords.longitude, '현재 위치',
-        `현재 위치(위도 ${p.coords.latitude.toFixed(1)}°, 경도 ${p.coords.longitude.toFixed(1)}°)를 쓰고 있어요.`);
+        () => (studioLanguage.en ? `Using your location (${p.coords.latitude.toFixed(1)}° latitude, ${p.coords.longitude.toFixed(1)}° longitude).` : `현재 위치(위도 ${p.coords.latitude.toFixed(1)}°, 경도 ${p.coords.longitude.toFixed(1)}°)를 쓰고 있어요.`));
     }, () => { clearTimeout(timer); fail(); }, { timeout: 6500, maximumAge: 3600000 });
   } catch { clearTimeout(timer); fail(); }
 }
@@ -3465,7 +3895,7 @@ function choosePlace(v) {
   store.set('room.place', v);
   if (v === 'auto') autoLocate();
   else if (v === 'timezone') guessFromTimezone('기본 설정으로');
-  else { const [a, b, n] = PLACES[v]; setPlace(a, b, n, `${n}의 해 위치를 쓰고 있어요.`); }
+  else { const [a, b, n] = PLACES[v]; setPlace(a, b, n, () => (studioLanguage.en ? `Showing sunlight for ${tr(n)}.` : `${n}의 해 위치를 쓰고 있어요.`)); }
 }
 placeSel.addEventListener('change', () => choosePlace(placeSel.value));
 facingSel.addEventListener('change', () => { facing = +facingSel.value; store.set('room.facing', facingSel.value); refresh(); });
@@ -3497,38 +3927,38 @@ function computeDayEvents() {
     }
     prev = a;
   }
-  $('rise').textContent = riseSet.rise === null ? '없음' : fmt(Math.floor(riseSet.rise / 60), riseSet.rise % 60);
-  $('set').textContent = riseSet.set === null ? '없음' : fmt(Math.floor(riseSet.set / 60), riseSet.set % 60);
+  $('rise').textContent = riseSet.rise === null ? tr('없음') : fmt(Math.floor(riseSet.rise / 60), riseSet.rise % 60);
+  $('set').textContent = riseSet.set === null ? tr('없음') : fmt(Math.floor(riseSet.set / 60), riseSet.set % 60);
 }
 function refresh() {
   const d = currentDate();
   const { altD, az } = applyLight(d);
   const h = d.getHours(), m = d.getMinutes();
   $('clock').textContent = fmt(h, m);
-  $('date').textContent = `${place.name} · ${d.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' })}`;
+  $('date').textContent = `${tr(place.name)} · ${d.toLocaleDateString(studioLanguage.en ? 'en-US' : 'ko-KR', { month: 'long', day: 'numeric', weekday: 'long' })}`;
   $('alt').textContent = `${altD.toFixed(0)}°`;
-  $('az').textContent = altD > -0.8 ? compass(az) : '진 뒤';
+  $('az').textContent = altD > -0.8 ? tr(compass(az)) : tr('진 뒤');
   if (live) { timeIn.value = h * 60 + m; }
   timeOut.textContent = fmt(h, m);
-  modeEl.textContent = live ? '실시간' : (dayAnim ? '돌려보는 중' : '미리보기');
+  modeEl.textContent = live ? tr('실시간') : (dayAnim ? tr('돌려보는 중') : tr('미리보기'));
   modeEl.dataset.live = String(live);
 }
 timeIn.addEventListener('input', () => { stopDay(); live = false; simMin = +timeIn.value; refresh(); });
 $('now').addEventListener('click', () => { stopDay(); live = true; refresh(); });
 const dayBtn = $('day');
-function stopDay() { dayAnim = null; dayBtn.textContent = '하루 돌려보기'; }
+function stopDay() { dayAnim = null; dayBtn.textContent = tr('하루 돌려보기'); }
 dayBtn.addEventListener('click', () => {
   if (dayAnim) { stopDay(); refresh(); return; }
   live = false;
   simMin = riseSet.rise !== null ? Math.max(0, riseSet.rise - 60) : 0;
   dayAnim = { speed: 1440 / 30 };     // 하루를 30초에
-  dayBtn.textContent = '멈추기';
+  dayBtn.textContent = tr('멈추기');
 });
 const panel = $('panel'), fold = $('fold');
 fold.addEventListener('click', () => {
   const c = panel.dataset.collapsed !== 'true';
   panel.dataset.collapsed = String(c);
-  fold.textContent = c ? '펼치기' : '접기';
+  fold.textContent = c ? tr('펼치기') : tr('접기');
   fold.setAttribute('aria-expanded', String(!c));
 });
 const clockTimer = setInterval(() => { if (live) refresh(); }, 20000);
@@ -3692,7 +4122,7 @@ function swatch(i) {
   const b = document.createElement('button');
   b.className = 'sw'; b.style.background = design.pal[i]; b.dataset.i = i;
   b.setAttribute('aria-pressed', String(cp.open && cp.target === 'pal' && cp.i === i));
-  b.setAttribute('aria-label', `${design.pal[i]} (${design.count[i]}칸)`); b.title = `${design.count[i]}칸`;
+  b.setAttribute('aria-label', (studioLanguage.en ? `${design.pal[i]} (${beadCount(design.count[i])})` : `${design.pal[i]} (${design.count[i]}칸)`)); b.title = (studioLanguage.en ? `${beadCount(design.count[i])}` : `${design.count[i]}칸`);
   b.addEventListener('click', e => { e.stopPropagation(); if (cp.open && cp.target === 'pal' && cp.i === i) cpClose(); else cpOpen('pal', b, i); });
   b.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); revertColor(i); });
   return b;
@@ -3700,7 +4130,7 @@ function swatch(i) {
 function renderPalette() {
   palRow.querySelectorAll(':scope > .sw, :scope > .pal-empty').forEach(n => n.remove());
   const n = design.pal.length;
-  if (!n) { const p = document.createElement('span'); p.className = 'pal-empty'; p.textContent = '도안이 없어요'; palRow.insertBefore(p, palMore); }
+  if (!n) { const p = document.createElement('span'); p.className = 'pal-empty'; p.textContent = tr('도안이 없어요'); palRow.insertBefore(p, palMore); }
   for (let i = 0; i < Math.min(PAL_ROW, n); i++) palRow.insertBefore(swatch(i), palMore);
   palMore.hidden = n <= PAL_ROW;
   palAll.replaceChildren(...design.pal.map((_, i) => swatch(i)));
@@ -3709,7 +4139,7 @@ function paintSwatches(i, hex) { document.querySelectorAll(`.sw[data-i="${i}"]`)
 function showCur(hex) {         // 1번 '선택된 색': 없으면 점선 빈 칸, 있으면 그 색으로 채움
   edCur.dataset.has = String(!!hex);
   if (hex) edCur.style.setProperty('--c', hex);
-  edCur.setAttribute('aria-label', hex ? `선택된 색 ${hex}` : '선택된 색 없음');
+  edCur.setAttribute('aria-label', hex ? (studioLanguage.en ? `Selected color ${hex}` : `선택된 색 ${hex}`) : tr('선택된 색 없음'));
 }
 // 색 변환 (색상 h 0~360, 채도 s·명도 v 0~1)
 function hsvHex(h, s, v) {
@@ -3831,7 +4261,7 @@ dm.addEventListener('click', e => {                       // 팝업 바깥을 �
 // 열고 닫기
 let dmLast = null;
 function openDesign() {
-  $('dmStartLabel').textContent = document.body.dataset.bead === 'on' ? '작업으로 돌아가기' : '시작하기';
+  $('dmStartLabel').textContent = document.body.dataset.bead === 'on' ? tr('작업으로 돌아가기') : tr('시작하기');
   dmLast = document.activeElement;
   dm.dataset.open = 'true'; document.body.dataset.dm = 'open';   // 창과 연필 버튼만 남기고 다른 버튼은 사라짐 (CSS)
   requestAnimationFrame(() => { drawGrid(); drawPreview(); $('dmClose').focus({ preventScroll: true }); });
@@ -3862,7 +4292,7 @@ function saveCurrent() {
   const it = designs.find(d => d.id === curId); if (!it) return;
   it.pal = design.pal.slice(); it.cells = encCells(design.cells); it.n = design.n || 32; saveDesigns();
 }
-const designName = id => id === 'sample' ? '딸기' : ((designs.find(d => d.id === id) || {}).name || '도안');
+const designName = id => id === 'sample' ? tr('딸기') : ((designs.find(d => d.id === id) || {}).name || tr('도안'));
 function refreshBeadBar() { if (document.body.dataset.bead === 'on') renderBeadBar(); }
 function setDesign(id, init) {
   setPaletteHelp(false);
@@ -3871,7 +4301,7 @@ function setDesign(id, init) {
   curId = id;
   design = designById(id); tidyPalette(design);
   loadWorkDesign();
-  dmGrid.setAttribute('aria-label', design.n + '×' + design.n + ' 도안 편집');
+  dmGrid.setAttribute('aria-label', design.n + '×' + design.n + tr(' 도안 편집'));
   edStack.length = 0; updUndo();
   renderPalette(); drawGrid();
   dmName.textContent = designName(id); dmName.title = dmName.textContent;
@@ -4053,26 +4483,26 @@ const TRASH = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke
 function renderList() {
   const nodes = [];
   const add = document.createElement('button'); add.className = 'ls-new'; add.type = 'button';
-  add.innerHTML = '<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M17 8v18M8 17h18"/></svg>새 디자인 만들기';
+  add.innerHTML = '<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M17 8v18M8 17h18"/></svg>' + tr('새 디자인 만들기');
   add.addEventListener('click', () => { cvReset(); openPanel(cvPanel); });
   nodes.push(add);
-  for (const it of [{ id: 'sample', name: '딸기' }, ...designs]) {
+  for (const it of [{ id: 'sample', name: tr('딸기') }, ...designs]) {
     const d = designById(it.id), info = designInfo(d), card = document.createElement('div');
     card.className = 'ls-card'; card.dataset.cur = String(it.id === curId);
     const pick = document.createElement('button'); pick.className = 'ls-pick'; pick.type = 'button';
     const cnv = document.createElement('canvas'); drawThumb(cnv, d);
     const nm = document.createElement('span'); nm.className = 'ls-name'; nm.textContent = it.name;
-    const meta = document.createElement('span'); meta.className = 'ls-meta'; meta.textContent = `${Math.max(info.w, info.h, 0)}칸 · ${info.colors}색 · 비즈 ${info.n}개`;
+    const meta = document.createElement('span'); meta.className = 'ls-meta'; meta.textContent = (studioLanguage.en ? `${Math.max(info.w, info.h, 0)} wide · ${patternStats(info)}` : `${Math.max(info.w, info.h, 0)}칸 · ${info.colors}색 · 비즈 ${info.n}개`);
     pick.append(cnv, nm, meta);
-    pick.setAttribute('aria-label', `${it.name} 고르기 (${meta.textContent})`);
+    pick.setAttribute('aria-label', (studioLanguage.en ? `Choose ${it.name} (${meta.textContent})` : `${it.name} 고르기 (${meta.textContent})`));
     pick.addEventListener('click', () => { setDesign(it.id); openPanel(null); });
     card.append(pick);
-    if (it.id === 'sample') { const b = document.createElement('span'); b.className = 'ls-badge'; b.textContent = '샘플'; card.append(b); }
+    if (it.id === 'sample') { const b = document.createElement('span'); b.className = 'ls-badge'; b.textContent = tr('샘플'); card.append(b); }
     else {                                   // 지우기: 한 번 누르면 '삭제'로 바뀌고, 한 번 더 누르면 지움 (3초 안에)
-      const del = document.createElement('button'); del.className = 'ls-del'; del.type = 'button'; del.innerHTML = TRASH; del.setAttribute('aria-label', `${it.name} 지우기`);
+      const del = document.createElement('button'); del.className = 'ls-del'; del.type = 'button'; del.innerHTML = TRASH; del.setAttribute('aria-label', (studioLanguage.en ? `Delete ${it.name}` : `${it.name} 지우기`));
       let tm = 0;
       del.addEventListener('click', () => {
-        if (del.dataset.confirm !== 'true') { del.dataset.confirm = 'true'; del.textContent = '삭제'; del.setAttribute('aria-label', `${it.name}을(를) 정말 지우기`); tm = setTimeout(() => { del.dataset.confirm = 'false'; del.innerHTML = TRASH; }, 3000); return; }
+        if (del.dataset.confirm !== 'true') { del.dataset.confirm = 'true'; del.textContent = tr('삭제'); del.setAttribute('aria-label', (studioLanguage.en ? `Confirm deletion of ${it.name}` : `${it.name}을(를) 정말 지우기`)); tm = setTimeout(() => { del.dataset.confirm = 'false'; del.innerHTML = TRASH; }, 3000); return; }
         clearTimeout(tm);
         designs = designs.filter(x => x.id !== it.id); saveDesigns();
         if (curId === it.id) setDesign('sample');
@@ -4247,7 +4677,7 @@ function cvReset() {
 }
 async function cvLoad(file) {
   cvErr.textContent = '';
-  if (!file || !/^image\//.test(file.type || '')) { cvErr.textContent = '이미지 파일만 올릴 수 있어요.'; cvPanel.dataset.has = CV.src ? 'true' : 'false'; return; }
+  if (!file || !/^image\//.test(file.type || '')) { cvErr.textContent = tr('이미지 파일만 올릴 수 있어요.'); cvPanel.dataset.has = CV.src ? 'true' : 'false'; return; }
   let bmp, imageUrl;
   try {
     try { bmp = await createImageBitmap(file); }
@@ -4261,7 +4691,7 @@ async function cvLoad(file) {
       });
     }
   } catch {
-    cvErr.textContent = '이 이미지는 열 수 없어요. 다른 파일로 해 주세요.';
+    cvErr.textContent = tr('이 이미지는 열 수 없어요. 다른 파일로 해 주세요.');
     return;
   } finally {
     if (imageUrl) URL.revokeObjectURL(imageUrl);
@@ -4275,7 +4705,7 @@ async function cvLoad(file) {
   CV.crop = { cx: w / 2, cy: h / 2, side: Math.max(w, h) }; cvZoom.value = 0;
   autoCrop();
   CV.pix = detectPixelArt(CV.data);
-  cvName.value = ((file.name || '').replace(/\.[^.]+$/, '').trim() || '새 도안').slice(0, 20);
+  cvName.value = ((file.name || '').replace(/\.[^.]+$/, '').trim() || tr('새 도안')).slice(0, 20);
   cvSrcInfo.textContent = `${W0}×${H0}`;
   cvPixWrap.hidden = !CV.pix; cvPix.checked = !!CV.pix;
   cvPanel.dataset.has = 'true';
@@ -4364,7 +4794,10 @@ cvSize.addEventListener('keydown', e => {
   const k = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key]; if (!k) return;
   const v = [16, 24, 32, 48, 64], i = clamp(v.indexOf(CV.size) + k, 0, v.length - 1); cvSetSize(v[i]); cvSize.querySelector(`[data-v="${v[i]}"]`).focus(); e.preventDefault();
 });
-cvCols.addEventListener('input', () => { cvColOut.textContent = +cvCols.value < 2 ? '자동' : cvCols.value + '색'; cvQueue(); });
+function updateColorCountLabel() {
+  cvColOut.textContent = +cvCols.value < 2 ? tr('자동') : cvCols.value + (studioLanguage.en ? '' : '색');
+}
+cvCols.addEventListener('input', () => { updateColorCountLabel(); cvQueue(); });
 for (const el of [cvBg, cvClean, cvLine, cvPix, cvSharp]) el.addEventListener('change', () => { cvDrawCrop(); cvQueue(true); });
 let cvTimer = 0, cvLastRun = 0;
 function cvQueue(now) {                      // 끄는 동안은 0.12초마다, 놓으면 바로 다시 만듦
@@ -4379,8 +4812,8 @@ function cvRun() {
   CV.pixFits = false;
   if (CV.pix) {
     res = convertPixel(opt);
-    if (res) { CV.pixFits = true; cvPixNote.textContent = `칸 하나가 ${+CV.pix.s.toFixed(1)}px인 픽셀 아트예요. 칸을 그대로 옮겨요 (${res.w}×${res.h}칸).`; }
-    else cvPixNote.textContent = `픽셀 아트지만 64칸보다 커서, 아래 크기로 줄여서 만들어요.`;
+    if (res) { CV.pixFits = true; cvPixNote.textContent = (studioLanguage.en ? `Pixel art detected (${+CV.pix.s.toFixed(1)} px per pixel). We’ll keep the original ${res.w}×${res.h} grid.` : `칸 하나가 ${+CV.pix.s.toFixed(1)}px인 픽셀 아트예요. 칸을 그대로 옮겨요 (${res.w}×${res.h}칸).`); }
+    else cvPixNote.textContent = (studioLanguage.en ? `This image exceeds 64 pixels on a side. We’ll scale it down to the size below.` : `픽셀 아트지만 64칸보다 커서, 아래 크기로 줄여서 만들어요.`);
     if (!cvPix.checked) res = null;
   }
   const pixOn = !!res;
@@ -4391,7 +4824,7 @@ function cvRun() {
   drawPreview(cvOut, CV.out); cvDrawCrop();
   const info = designInfo(CV.out);
   if (res.bgNote) note = ' · ' + res.bgNote;
-  cvStat.textContent = info.n ? `${info.w}×${info.h}칸 · ${info.colors}색 · 비즈 ${info.n}개${note}` : '칸이 하나도 없어요. 자르는 영역이나 배경 지우기를 바꿔 보세요.';
+  cvStat.textContent = info.n ? (studioLanguage.en ? `${info.w}×${info.h} · ${patternStats(info)}${note}` : `${info.w}×${info.h}칸 · ${info.colors}색 · 비즈 ${info.n}개${note}`) : tr('칸이 하나도 없어요. 자르는 영역이나 배경 지우기를 바꿔 보세요.');
 }
 // 3-1) 일반 이미지: 고른 영역을 N×N칸(칸마다 6×6 점)으로 줄인 뒤, 색을 묶고 칸마다 가장 많은 색
 // 가는 선을 한 칸 굵기로: 뼈대(가운데 1점 굵기)만 남기는 Zhang-Suen 세선화. 끝점과 외딴 점은 남김
@@ -4459,7 +4892,7 @@ function convertImage(opt) {
   const px = g.getImageData(0, 0, M, M).data, L = new Float32Array(M * M * 3), A = new Uint8Array(M * M);
   for (let i = 0; i < M * M; i++) { A[i] = px[i * 4 + 3] >= 128 ? 1 : 0; rgbLab(px[i * 4], px[i * 4 + 1], px[i * 4 + 2], L, i * 3); }
   let bg = null, bgNote = '';
-  if (opt.bg) { const r = floodBg(L, A, M, M, Math.max(2, Math.round(M * 0.022))); bg = r.bg; if (!r.ok) bgNote = '배경이 한 가지 색이 아니라 투명한 곳만 지웠어요'; }
+  if (opt.bg) { const r = floodBg(L, A, M, M, Math.max(2, Math.round(M * 0.022))); bg = r.bg; if (!r.ok) bgNote = tr('배경이 한 가지 색이 아니라 투명한 곳만 지웠어요'); }
   const keep = []; for (let i = 0; i < M * M; i++) if (A[i] && !(bg && bg[i])) keep.push(i);
   if (!keep.length) return { design: { pal: [], cells: new Uint8Array(DN * DN).fill(255), n: DN }, bgNote };
   const P = new Float32Array(keep.length * 3); keep.forEach((i, j) => P.set(L.subarray(i * 3, i * 3 + 3), j * 3));
@@ -4543,12 +4976,12 @@ function convertPixel(opt) {
 }
 $('cvSave').addEventListener('click', () => {
   if (!CV.out) return;
-  if (!designInfo(CV.out).n) { cvErr.textContent = '도안에 칸이 하나도 없어요.'; return; }
-  const id = 'u' + Date.now().toString(36), name = cvName.value.trim() || '새 도안';
+  if (!designInfo(CV.out).n) { cvErr.textContent = tr('도안에 칸이 하나도 없어요.'); return; }
+  const id = 'u' + Date.now().toString(36), name = cvName.value.trim() || tr('새 도안');
   designs.push({ id, name, pal: CV.out.pal.slice(), cells: encCells(CV.out.cells), n: CV.out.n || DN, at: Date.now() });
-  if (!saveDesigns()) { designs.pop(); cvErr.textContent = '저장 공간이 모자라요. 목록에서 안 쓰는 도안을 지워 주세요.'; return; }
+  if (!saveDesigns()) { designs.pop(); cvErr.textContent = tr('저장 공간이 모자라요. 목록에서 안 쓰는 도안을 지워 주세요.'); return; }
   setDesign(id); openPanel(null); cvReset(); beadAnalytics?.milestone?.('bead_02_design_saved');
-  dmHint.textContent = '연필·지우개로 칸을 다듬을 수 있어요. 다 되면 시작하기를 눌러 주세요.';
+  dmHint.textContent = tr(dmHint.dataset.message = '연필·지우개로 칸을 다듬을 수 있어요. 다 되면 시작하기를 눌러 주세요.');
 });
 watchSize(() => { if (cvPanel.dataset.open === 'true' && CV.src) cvLayout(); }).observe(cvPanel);
 setDesign(curId, true);
@@ -4592,7 +5025,10 @@ function showHints(idx) {
   const c = hintMat.color.set(workDesign.pal[idx]);
   const luminance = .2126 * c.r + .7152 * c.g + .0722 * c.b;
   glowMat.color.copy(c);
-  if (luminance > .42) glowMat.color.multiplyScalar(.36);
+  if (darkBoard.value) {
+    // Keep the peg true to the selected color and brighten only its halo.
+    if (luminance < .22) glowMat.color.lerp(new THREE.Color(0xf1f6ff), .78);
+  } else if (luminance > .42) glowMat.color.multiplyScalar(.36);
   else glowMat.color.lerp(new THREE.Color(0xffffff), .12);
   hintGlow.renderOrder = 2;
   const {h, s: saturation, l: lightness} = c.getHSL({}, THREE.SRGBColorSpace);
@@ -4875,11 +5311,11 @@ function renderBeadBar() {
   const n = pal.length, pages = Math.max(1, Math.ceil(n / BB_PAGE));
   bbPage = clamp(bbPage, 0, pages - 1);
   bbList.replaceChildren();
-  if (!n) { const s = document.createElement('span'); s.className = 'bb-empty'; s.textContent = '도안이 없어요. 연필 버튼에서 도안을 켜 주세요.'; bbList.append(s); }
+  if (!n) { const s = document.createElement('span'); s.className = 'bb-empty'; s.textContent = tr('도안이 없어요. 연필 버튼에서 도안을 켜 주세요.'); bbList.append(s); }
   for (let i = bbPage * BB_PAGE; i < Math.min(n, (bbPage + 1) * BB_PAGE); i++) {
     const b = document.createElement('button');
     b.className = 'bb-sw'; b.style.setProperty('--c', pal[i]); b.dataset.i = i;
-    b.setAttribute('aria-pressed', String(i === penSel)); b.setAttribute('aria-label', `${pal[i]} 비즈 (${count[i]}칸)`); b.title = `${count[i]}칸`;
+    b.setAttribute('aria-pressed', String(i === penSel)); b.setAttribute('aria-label', (studioLanguage.en ? `${pal[i]} (${beadCount(count[i])})` : `${pal[i]} 비즈 (${count[i]}칸)`)); b.title = (studioLanguage.en ? `${beadCount(count[i])}` : `${count[i]}칸`);
     b.addEventListener('click', () => selectBeadColor(i));
     bbList.append(b);
   }
@@ -4910,7 +5346,7 @@ function deselectBead() {
 function startBeadWork() {                 // 디자인 창의 '시작하기'
   const size = design.n || 32;
   if (size !== 32 && size !== 48 && size !== 64) {
-    dmHint.textContent = '32×32, 48×48 또는 64×64 시안을 선택해 주세요.';
+    dmHint.textContent = tr(dmHint.dataset.message = '32×32, 48×48 또는 64×64 시안을 선택해 주세요.');
     return;
   }
   let nextDesignId;
@@ -4931,7 +5367,7 @@ function startBeadWork() {                 // 디자인 창의 '시작하기'
     }
     gameStorage.setItem(workshopSelectionKey, JSON.stringify({ size, designs: boardDesigns }));
   } catch {
-    dmHint.textContent = '작업 선택을 저장하지 못했어요. 저장 공간과 작업 데이터를 확인해 주세요.';
+    dmHint.textContent = tr(dmHint.dataset.message = '작업 선택을 저장하지 못했어요. 저장 공간과 작업 데이터를 확인해 주세요.');
     return;
   }
   // 이전 버전용 키는 판 전환이 저장된 뒤 갱신한다.
@@ -4974,11 +5410,13 @@ const boardBeadGeo = (() => {
   return new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), 14);
 })();
 // 꽂힌 비즈: 이웃끼리 한 덩어리로 보이지 않게, 바닥 쪽은 맞닿는 그늘로 어둡게 · 윗면 둘레(어깨)와 테두리는 살짝 밝게
+const darkBoard = { value: 0 };
 const boardBeadMat = new THREE.MeshStandardMaterial({ roughness: 0.46 });
 boardBeadMat.onBeforeCompile = sh => {
+  sh.uniforms.uDarkBoard = darkBoard;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBy; varying vec3 vObjN;')
     .replace('#include <begin_vertex>', `#include <begin_vertex>\nvBy = position.y / ${(PEGS.pitch * 0.8).toFixed(6)}; vObjN = normal;`);
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBy; varying vec3 vObjN;')
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDarkBoard; varying float vBy; varying vec3 vObjN;')
     .replace('#include <color_fragment>', `#include <color_fragment>
       diffuseColor.rgb *= mix(0.75, 1.0, smoothstep(0.0, 0.5, vBy));`)
     .replace('#include <opaque_fragment>', `
@@ -4986,6 +5424,9 @@ boardBeadMat.onBeforeCompile = sh => {
       vec3 on = normalize(vObjN);
       float shoulder = smoothstep(0.3, 0.6, on.y) * (1.0 - smoothstep(0.72, 0.9, on.y)) * step(0.5, vBy);
       float lumD = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+      // A fine rim on dark beads, independent of the saved artwork and gallery.
+      float rim = smoothstep(0.15, 0.52, on.y) * (1.0 - smoothstep(0.76, 0.99, on.y)) * step(0.5, vBy);
+      outgoingLight += vec3(0.29, 0.31, 0.35) * rim * uDarkBoard * (1.0 - smoothstep(0.06, 0.28, lumD));
       float fr = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0);
       outgoingLight += vec3(1.0, 0.97, 0.92) * (shoulder * 0.11 * (1.0 - lumD) * (1.0 - lumD) + fr * 0.06 * (1.0 - lumD));   // 어두운 비즈일수록 더
       #include <opaque_fragment>`);
@@ -6206,13 +6647,13 @@ function currentTool() {                     // 지금 쥔 도구는 각 도구�
 const heatStarted = () => placed.order.some(i => heat[i] > 0);
 const TAPE_REQUIRED = '테이핑 작업을 먼저 완료해주세요';
 function toolBlock(t) {                      // 고를 수 없으면 그 이유, 고를 수 있으면 ''
-  if (finale !== 'none') return '마무리 중에는 도구를 바꿀 수 없어요';
+  if (finale !== 'none') return tr('마무리 중에는 도구를 바꿀 수 없어요');
   if (t === 'pen' || t === 'tweezers') {
-    if (heatStarted()) return '다림질을 시작한 뒤에는 비즈를 바꿀 수 없어요';
-    if (strips.length || liveStrip) return '테이프를 붙인 뒤에는 비즈를 바꿀 수 없어요 (뒤로 가기로 테이프를 떼면 다시 쓸 수 있어요)';
+    if (heatStarted()) return tr('다림질을 시작한 뒤에는 비즈를 바꿀 수 없어요');
+    if (strips.length || liveStrip) return tr('테이프를 붙인 뒤에는 비즈를 바꿀 수 없어요 (뒤로 가기로 테이프를 떼면 다시 쓸 수 있어요)');
   }
-  if (t === 'iron' && !strips.length) return TAPE_REQUIRED;
-  if (t === 'tape' && strips.length && heatStarted()) return '다림질을 시작한 뒤에는 테이프를 더 붙일 수 없어요';
+  if (t === 'iron' && !strips.length) return tr(TAPE_REQUIRED);
+  if (t === 'tape' && strips.length && heatStarted()) return tr('다림질을 시작한 뒤에는 테이프를 더 붙일 수 없어요');
   return '';
 }
 function moveStage(to) {                     // 기존 '다음'과 같은 준비를 한 뒤 단계를 바꿈
@@ -6226,7 +6667,7 @@ function moveStage(to) {                     // 기존 '다음'과 같은 준비
 }
 function chooseTool(t, button = btTool) {
   const reason = toolBlock(t);
-  if (reason === TAPE_REQUIRED) {
+  if (reason === tr(TAPE_REQUIRED)) {
     const message = $('tapeRequired');
     message.hidden = false;
     for (const el of [button, message]) {
@@ -6251,8 +6692,8 @@ let shownTool = '';
 function showTool(t) {
   shownTool = t;
   btTool.innerHTML = toolSvg(t);
-  btTool.setAttribute('aria-label', `지금 쥔 도구: ${TOOL_NAME[t]}. 눌러서 도구 바꾸기`);
-  btToolTip.textContent = t === 'hand' ? '손 · 눌러서 쓸 도구를 골라요' : `${TOOL_TIP[t]} · 눌러서 도구를 바꿔요`;
+  btTool.setAttribute('aria-label', (studioLanguage.en ? `${tr(TOOL_NAME[t])} selected. Tap to switch tools.` : `지금 쥔 도구: ${TOOL_NAME[t]}. 눌러서 도구 바꾸기`));
+  btToolTip.textContent = t === 'hand' ? tr('손 · 눌러서 쓸 도구를 골라요') : (studioLanguage.en ? `${tr(TOOL_TIP[t])} · Tap to switch tools` : `${TOOL_TIP[t]} · 눌러서 도구를 바꿔요`);
   document.body.toggleAttribute('data-penwait', penWait && penSel < 0);
 }
 $('tapeRequired').addEventListener('animationend', e => { e.currentTarget.hidden = true; });
@@ -6262,11 +6703,11 @@ function openToolPop() {
     const why = toolBlock(t), item = document.createElement('div'), b = document.createElement('button');
     item.className = 'tp-item';
     b.className = 'bt-btn'; b.innerHTML = toolSvg(t); b.setAttribute('role', 'menuitem');
-    b.setAttribute('aria-label', why ? `${TOOL_NAME[t]} (지금은 쓸 수 없음: ${why})` : TOOL_NAME[t]);
+    b.setAttribute('aria-label', why ? (studioLanguage.en ? `${tr(TOOL_NAME[t])} (unavailable: ${why})` : `${TOOL_NAME[t]} (지금은 쓸 수 없음: ${why})`) : tr(TOOL_NAME[t]));
     if (why) b.setAttribute('aria-disabled', 'true');
     b.addEventListener('click', e => { e.stopPropagation(); chooseTool(t, b); });
     const tip = document.createElement('span'); tip.className = 'bt-tip'; tip.setAttribute('role', 'tooltip');
-    tip.textContent = why ? `${TOOL_NAME[t]} · ${why}` : TOOL_TIP[t];
+    tip.textContent = why ? `${tr(TOOL_NAME[t])} · ${why}` : tr(TOOL_TIP[t]);
     item.append(b, tip); return item;
   }));
   toolWrap.dataset.open = 'true'; btTool.setAttribute('aria-expanded', 'true');
@@ -6301,7 +6742,7 @@ function propAt(e) {
 listen(renderer.domElement, 'pointermove', e => {
   const p = propAt(e), why = p ? toolBlock(p) : '';
   hoverProp = p && p !== 'tweezers' && !why ? p : '';
-  const label = p === 'tweezers' ? (why ? `집게 · ${why}` : '') : p ? (why || PROP_LABEL[p]) : '';
+  const label = p === 'tweezers' ? (why ? `${tr(TOOL_NAME.tweezers)} · ${why}` : '') : p ? (why || tr(PROP_LABEL[p])) : '';
   propTip.textContent = label; propTip.dataset.show = String(!!label); propTip.dataset.block = String(!!why);
   if (label) { propTip.style.left = `${e.clientX + 16}px`; propTip.style.top = `${e.clientY - 12}px`; }
   if (p) renderer.domElement.style.cursor = why ? 'not-allowed' : 'pointer';
@@ -7035,7 +7476,7 @@ function setEx(mode) {
   ex.mode = mode;
   if (mode === 'none') delete document.body.dataset.exhibit; else document.body.dataset.exhibit = mode;
   renderer.domElement.style.cursor = mode === 'to' || mode === 'hold' ? 'none' : '';
-  if (mode === 'hold') exHint.textContent = '붙이고 싶은 곳을 클릭하세요';
+  if (mode === 'hold') exHint.textContent = tr('붙이고 싶은 곳을 클릭하세요');
   if (mode === 'pending') positionPop();
   updateWallPager();
   needRender = true;
@@ -7049,7 +7490,7 @@ function positionPop() {                     // 작품 오른쪽 옆 (자리가 
 }
 function startExhibit() {
   if ((finale !== 'final' && finale !== 'done') || !piece || ex.mode !== 'none' || view.t !== 1 || view.target !== 1) return;
-  if (workLoadFailed()) { window.alert('작업 데이터를 읽지 못했어요. 기존 작업을 보존했어요.'); return; }
+  if (workLoadFailed()) { window.alert(tr('작업 데이터를 읽지 못했어요. 기존 작업을 보존했어요.')); return; }
   beadAnalytics?.activity();
   showWallPage(1);
   sound('cloth');
@@ -7087,8 +7528,8 @@ function resetWork() {
 }
 $('resetWorkBtn').innerHTML = TRASH;
 $('resetWorkBtn').addEventListener('click', () => {
-  if (workLoadFailed()) { window.alert('작업 데이터를 읽지 못했어요. 기존 작업을 보존했어요.'); return; }
-  if (ex.mode !== 'none' || !window.confirm('현재 보드의 작업을 비울까요? 벽에 전시한 작품은 보관됩니다.')) return;
+  if (workLoadFailed()) { window.alert(tr('작업 데이터를 읽지 못했어요. 기존 작업을 보존했어요.')); return; }
+  if (ex.mode !== 'none' || !window.confirm(tr('현재 보드의 작업을 비울까요? 벽에 전시한 작품은 보관됩니다.'))) return;
   if (liveStrip) endStrip();
   if (piece) { piece.grp.removeFromParent(); piece.mesh.dispose(); }
   tapeGlow.visible = backDim.visible = backGlow.visible = tailGrp.visible = false;
@@ -7101,7 +7542,7 @@ $('exPlace').addEventListener('click', placeOnWall);
 function aimExhibit(e) {
   lastPtr.x = e.clientX; lastPtr.y = e.clientY;
   if (!wallCursor(_eg)) return;
-  if (exOverlap(_eg.x, _eg.y)) { exHint.textContent = '다른 작품과 겹쳐요'; if (ex.mode === 'pending') setEx('hold'); return; }
+  if (exOverlap(_eg.x, _eg.y)) { exHint.textContent = tr('다른 작품과 겹쳐요'); if (ex.mode === 'pending') setEx('hold'); return; }
   ex.goal.set(_eg.x, _eg.y);
   if (ex.mode === 'hold') setEx('pending'); else positionPop();
 }
@@ -7154,9 +7595,9 @@ function galleryList() {
   $('galleryDates').hidden = true;
   galleryTrash.hidden = true;
   const page = activeWall();
-  $('galleryInfo').textContent = page.readFailed ? '일부 전시 데이터를 읽지 못했어요' :
-    page.pieces.length ? '살펴볼 작품을 선택하세요' : '아직 전시한 작품이 없어요';
-  $('galleryBack').textContent = '방으로';
+  $('galleryInfo').textContent = page.readFailed ? tr('일부 전시 데이터를 읽지 못했어요') :
+    page.pieces.length ? tr('살펴볼 작품을 선택하세요') : tr('아직 전시한 작품이 없어요');
+  $('galleryBack').textContent = tr('방으로');
   updateWallPager();
 }
 galleryTrash.addEventListener('click', () => {
@@ -7192,7 +7633,7 @@ function openGallery() {
   gallery.open = true; boardHover = false; wallV.from = 'room'; wallV.target = 1;
   document.body.dataset.gallery = 'open'; $('galleryControls').hidden = false; galleryList(); needRender = true;
 }
-const dateLabel = value => value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleDateString('ko-KR') : '기록 없음';
+const dateLabel = value => value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleDateString(studioLanguage.en ? 'en-US' : 'ko-KR') : tr('기록 없음');
 function selectGalleryPiece(e) {
   if (gallery.selected || wallV.t < 1) return;
   setGalleryRay(e);
@@ -7213,7 +7654,7 @@ function selectGalleryPiece(e) {
   $('galleryFinished').textContent = dateLabel(w.finished);
   $('galleryDates').hidden = false;
   $('galleryRotateHint').hidden = false;
-  $('galleryBack').textContent = '전시대로'; needRender = true;
+  $('galleryBack').textContent = tr('전시대로'); needRender = true;
 }
 function galleryBack() {
   const w = gallery.selected;
@@ -7325,7 +7766,7 @@ function updateExhibit(dt, t) {
     pc.grp.position.set(ex.cur.x, ex.cur.y, zH + 0.0018 * Math.sin(t / 1000 * 2));
     const bad = ex.mode === 'hold' && exOverlap(ex.goal.x, ex.goal.y);
     if (bad !== ex.bad) {
-      ex.bad = bad; exHint.textContent = bad ? '다른 작품과 겹쳐요' : '붙이고 싶은 곳을 클릭하세요';
+      ex.bad = bad; exHint.textContent = bad ? tr('다른 작품과 겹쳐요') : tr('붙이고 싶은 곳을 클릭하세요');
       pieceMat.emissive.setHex(bad ? 0xff4a36 : 0xffe2bc); pieceMat.emissiveIntensity = bad ? 0.2 : 0;
     }
     setShadow(ex.sh, ex.cur.x, ex.cur.y, 0.005, -0.009, 0.34, 1.05);
@@ -7346,8 +7787,8 @@ function updateExhibit(dt, t) {
         pc.mesh.material = pieceMat;
         setEx('hold');
         window.alert(page.readFailed
-          ? '전시 목록을 읽지 못했어요. 기존 전시 목록과 현재 작업을 보관했어요.'
-          : '전시 목록을 저장하지 못했어요. 현재 작업을 보관했으니 저장 상태를 확인해 주세요.');
+          ? tr('전시 목록을 읽지 못했어요. 기존 전시 목록과 현재 작업을 보관했어요.')
+          : tr('전시 목록을 저장하지 못했어요. 현재 작업을 보관했으니 저장 상태를 확인해 주세요.'));
         return true;
       }
       page.pieces.push(record);
@@ -7564,6 +8005,56 @@ function tapeObstructed(x, z) {              // 굴리는 롤: 축이 rollHeadin
 }
 
 let needRender = true, last = performance.now();
+// Appearance is shared by board sizes. Only display materials change.
+const appearance = $('appearance'), appearanceBtn = $('appearanceBtn'), appearanceMenu = $('appearanceMenu');
+const classicShell = clearMaterial(.08,.82,THREE.DoubleSide,.85,.78);
+const shellParts = [];
+pen.traverse(part => { if (part.material === penMats.shell) shellParts.push(part); });
+let penStyle = store.get('studio.penStyle') === 'classic' ? 'classic' : 'rudolph';
+let boardStyle = store.get('studio.boardStyle') === 'dark' ? 'dark' : 'light';
+function applyAppearance() {
+  const festive = penStyle === 'rudolph';
+  pen.userData.decoration.visible = festive;
+  pen.userData.decoration.children.forEach(mesh => mesh.layers.set(festive ? 0 : 1));
+  for (const part of shellParts) part.material = festive ? penMats.shell : classicShell;
+  penMats.inner.color.set(festive ? 0xd28553 : 0xf7f2ef);
+  penMats.metal.color.set(festive ? 0xe8aa81 : 0xe4e0dc);
+  penMats.metal.emissive.set(festive ? 0x613826 : 0);
+  const dark = boardStyle === 'dark';
+  beadFieldMat.color.set(dark ? 0x35373c : 0xe2d8cb);
+  beadMat.color.set(dark ? 0x55585e : 0xf2e8d8);
+  darkBoard.value = dark ? 1 : 0;
+  if (hintTarget && penSel >= 0) showHints(penSel);
+  for (const b of appearanceMenu.querySelectorAll('button')) {
+    b.setAttribute('aria-pressed',String(b.dataset.pen === penStyle || b.dataset.board === boardStyle));
+  }
+  needRender = true;
+}
+function setAppearanceOpen(open) {
+  appearanceBtn.setAttribute('aria-expanded',String(open));
+  appearanceMenu.hidden = !open;
+}
+appearanceBtn.addEventListener('click',()=>{
+  setAppearanceOpen(appearanceMenu.hidden);
+  sound('switch',.58);
+});
+appearanceMenu.addEventListener('click',e=>{
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.pen) {
+    penStyle = b.dataset.pen;
+    store.set('studio.penStyle',penStyle);
+  } else {
+    boardStyle = b.dataset.board;
+    store.set('studio.boardStyle',boardStyle);
+  }
+  applyAppearance();
+  sound('switch',.58);
+});
+for (const event of ['pointerdown','focusin']) listen(document,event,e=>{
+  if (!appearanceMenu.hidden && !appearance.contains(e.target)) setAppearanceOpen(false);
+},true);
+applyAppearance();
 // WebGL 장면이 정지한 동안에도 공기 중 입자만 별도로 갱신한다.
 function createStudioAir() {
   if (reduceMotion) return () => {};
@@ -7812,6 +8303,31 @@ function animateLargeBoard() {
   }
   requestAnimationFrame(setupFrame);
 }
+// Refresh live labels without restarting the scene, requesting location again or changing saved work.
+listen(window,'studio-language',()=>{
+  placeNote.textContent = place.note ? place.note().trim() : tr('브라우저에 위치를 묻고 있어요.');
+  computeDayEvents();
+  refresh();
+  moodBtn.textContent = tr(moodOn ? '무드등 켜짐' : '무드등 꺼짐');
+  dayBtn.textContent = tr(dayAnim ? '멈추기' : '하루 돌려보기');
+  fold.textContent = tr(panel.dataset.collapsed === 'true' ? '펼치기' : '접기');
+  updateColorCountLabel();
+  if (dmHint.dataset.message) dmHint.textContent = tr(dmHint.dataset.message);
+  dmName.textContent = dmName.title = designName(curId);
+  dmGrid.setAttribute('aria-label', design.n + '×' + design.n + tr(' 도안 편집'));
+  renderPalette();
+  showCur(edPenHex);
+  refreshBeadBar();
+  showTool(currentTool());
+  if (toolWrap.dataset.open === 'true') openToolPop();
+  if (ex.mode === 'hold') exHint.textContent = tr(ex.bad ? '다른 작품과 겹쳐요' : '붙이고 싶은 곳을 클릭하세요');
+  if (document.body.dataset.gallery === 'open') galleryList();
+  if (gallery.selected) {
+    $('galleryStarted').textContent = dateLabel(gallery.selected.started);
+    $('galleryFinished').textContent = dateLabel(gallery.selected.finished);
+    $('galleryBack').textContent = tr('전시대로');
+  }
+});
 if (document.getElementById('loading')) {
   document.getElementById('loading').remove();
   window.dispatchEvent(new Event('workshop-ready'));
@@ -7825,7 +8341,7 @@ window.__room = { cz: CZ, setZoom: p => setZoomPct(p), renderer, scene, camera, 
 mountWorkshop();
 </script>
 <style>
-#tourLaunch{display:none;position:fixed;z-index:22;top:calc(16px + env(safe-area-inset-top,0px));right:70px;background:#fff9edec;border:1px solid #fff9;color:#514333;border-radius:14px;padding:10px 14px;font:inherit;font-size:14px;font-weight:600;line-height:20px;cursor:pointer}
+#tourLaunch{display:none;position:fixed;z-index:22;top:calc(16px + env(safe-area-inset-top,0px));right:calc(116px + env(safe-area-inset-right,0px));background:#fff9edec;border:1px solid #fff9;color:#514333;border-radius:14px;padding:10px 14px;font:inherit;font-size:14px;font-weight:600;line-height:20px;cursor:pointer}
 body[data-view="room"]:not([data-gallery]):not([data-dm]) #tourLaunch:not([hidden]){display:block}
 #firstTour{position:fixed;inset:0;margin:auto;padding:0;border:none;background:none;overflow:visible;width:min(385px,94vw);max-width:none;max-height:none;color:#392f25}
 #firstTour::backdrop{background:#29190e62}
@@ -7871,6 +8387,60 @@ body[data-view="room"]:not([data-gallery]):not([data-dm]) #tourLaunch:not([hidde
     </div>
   </section>
 </dialog>
+<div id="languagePicker">
+  <button type="button" id="languageToggle" aria-controls="languageList" aria-expanded="false" aria-label="언어 선택">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>
+    </svg>
+  </button>
+  <div id="languageList" hidden>
+    <button type="button" lang="ko">한국어</button>
+    <button type="button" lang="en">English</button>
+  </div>
+</div>
+<script>
+(()=>{
+  const get = id => document.getElementById(id);
+  const picker = get('languagePicker'), toggle = get('languageToggle'), list = get('languageList');
+  const dialog = get('firstTour');
+  studioLanguage.bind([document.querySelector('title'),document.querySelector('meta[name="description"]'),
+    get('loading'),get('bootError'),get('soundToggle'),get('tourLaunch'),dialog].filter(Boolean));
+  function sync() {
+    const sound = get('soundToggle');
+    sound.title = tr(sound.getAttribute('aria-pressed') === 'true' ? '효과음 끄기' : '효과음 켜기');
+    toggle.title = studioLanguage.en ? 'Language' : '언어 선택';
+    toggle.setAttribute('aria-label',toggle.title);
+    for (const option of list.children)
+      option.setAttribute('aria-pressed',String(option.lang === document.documentElement.lang));
+  }
+  function open(show, focus = true) {
+    list.hidden = !show;
+    toggle.setAttribute('aria-expanded',String(show));
+    if (focus) (show ? list.querySelector('[aria-pressed="true"]') : toggle).focus({preventScroll:true});
+  }
+  toggle.onclick = () => open(list.hidden);
+  list.onclick = e => {
+    if (!e.target.matches('button')) return;
+    studioLanguage.select(e.target.lang);
+    sync();
+    open(false);
+  };
+  for (const type of ['pointerdown','focusin']) document.addEventListener(type,e=>{
+    if (!list.hidden && !picker.contains(e.target)) open(false,false);
+  },true);
+  window.addEventListener('keydown',e=>{
+    if (list.hidden) return;
+    if (e.key === 'Escape') open(false);
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown')
+      list.children[Number(document.activeElement === list.firstElementChild)].focus();
+    else return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  },true);
+  dialog.addEventListener('close',()=>{open(false,false);document.body.append(picker)});
+  sync();
+})();
+</script>
 <script>
 (()=>{
  const get=id=>document.getElementById(id),dialog=get('firstTour');
@@ -7892,8 +8462,9 @@ body[data-view="room"]:not([data-gallery]):not([data-dm]) #tourLaunch:not([hidde
  },true);
  window.addEventListener('workshop-ready',()=>{
    get('tourLaunch').hidden=demo;
-   if(demo){dialog.dataset.playing='';get('tourNo').textContent='종료';get('tourNo').setAttribute('aria-label','튜토리얼 종료')}
+   if(demo){dialog.dataset.playing='';get('tourNo').textContent=tr('종료');get('tourNo').setAttribute('aria-label',tr('튜토리얼 종료'))}
    else try{if(localStorage.getItem(key))return}catch{}
+   if (!demo) dialog.append(get('languagePicker'));
    dialog.showModal();
  },{once:true});
 })();
